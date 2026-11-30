@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAtlas } from './atlas_data.js';
 import { studio } from './look.js';
-import { pointerControls, surfacePicker } from './view_controls.js';
+import { pointerControls, surfacePicker, autoCentre } from './view_controls.js';
 import { aboutHtml } from './structure.js';
 import { setupAutonomic, autonomicPanel, organHtml } from './autonomic.js';
 import { setupSpinal, spinalPanel, spinalLabels } from './spinal.js';
@@ -137,6 +137,7 @@ export async function startBrain() {
   const r = brainBox.getSize(new THREE.Vector3()).length();
   camera.position.copy(B.center.clone().add(new THREE.Vector3(r * 0.9 * -A.leftX, r * 0.35, r * 0.9 * A.anterior))); controls.target.copy(B.center); controls.update();
   B.pc = pointerControls({ controls, camera, canvas, pick: surfacePicker(camera, canvas, () => B.meshes.filter((m) => m.visible)) }); B.pc.setHome();
+  B.ac = autoCentre({ canvas, camera, controls, objects: () => B.meshes });
 
   try { B.ncInfo = await setupNeurochem(B, root, toAtlas); } catch (e) { console.error('neurochem', e); }
   buildUI(); autonomicPanel(B, selectOrgan); applyAll(); setupPicking(canvas);

@@ -10,6 +10,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAtlas } from './atlas_data.js';
 import { studio } from './look.js';
 import { chainsPanel, chainTick } from './tissue_chains.js';
+import { autoCentre } from './view_controls.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -43,6 +44,7 @@ async function scene3d() {
   const scene = new THREE.Scene(); studio(ren, scene);
   const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 50), ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true;
   Object.assign(T, { ren, scene, cam, ctl });
+  T.ac = autoCentre({ canvas, camera: cam, controls: ctl, objects: () => T.meshes || [] });
   const resize = () => { const r = canvas.getBoundingClientRect(); if (r.width < 2) return; ren.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(canvas); resize();
   try { T.atlas = await loadAtlas((m) => { status.textContent = m; }); } catch (e) { status.textContent = e.message; return; }

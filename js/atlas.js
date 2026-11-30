@@ -8,7 +8,7 @@ import { loadConditions, renderConditions, conditionCard } from './conditions.js
 import { setupCaseBody } from './case_body.js';
 import { setupSurgery } from './surgery.js';
 import { studio } from './look.js';
-import { pointerControls, surfacePicker } from './view_controls.js';
+import { pointerControls, surfacePicker, autoCentre } from './view_controls.js';
 import { initStructure, renderStructure, updateStructureLabels } from './structure.js';
 
 const $ = (s) => document.querySelector(s);
@@ -123,6 +123,7 @@ export async function startAtlas() {
 
   const pc = pointerControls({ controls, camera, canvas, pick: surfacePicker(camera, canvas, () => S.meshes.filter((m) => m.parent.visible && m.visible), insideClip) });
   pc.setHome(); S.pc = pc;
+  S.ac = autoCentre({ canvas, camera, controls, objects: () => S.meshes });
   renderer.setAnimationLoop(() => { pc.tick(); controls.update(); renderer.render(scene, camera); S.onFrame?.(); updateStructureLabels(); });
   S.focus = (mesh) => {
     const c = mesh.geometry.boundingSphere.center.clone().add(mesh.position);

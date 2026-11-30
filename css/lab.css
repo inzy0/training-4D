@@ -1265,3 +1265,43 @@ blockquote.q footer { font-size: 11px; color: var(--muted); margin-top: 4px; }
 #bs-live .good { color: var(--ok); } #bs-live .poor { color: #ff6b6b; }
 .bs-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 560px); padding: 9px 14px; border-radius: 10px; background: rgba(5, 12, 24, 0.94); border: 1px solid var(--accent); color: var(--text); font-size: 13px; }
 @media (max-width: 700px) { .bs-tools { flex-direction: row; flex-wrap: wrap; top: auto; bottom: 8px; left: 8px; right: 8px; } .bs-hint { left: 8px; top: 48px; } .bs-sl { grid-template-columns: 1fr 1fr auto auto; } }
+
+/* Auto centre (view_controls.js autoCentre) — every 3D view */
+.vc-bar { position: absolute; top: 12px; right: 12px; z-index: 7; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(4, 7, 18, 0.72); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+.vc-btn { font: 600 12px system-ui, sans-serif; color: #dff3ff; background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+.vc-btn:hover { background: rgba(111, 211, 255, 0.14); border-color: rgba(111, 211, 255, 0.4); }
+.vc-btn.vc-centre { color: #fff; background: rgba(111, 211, 255, 0.18); }
+.vc-btn.vc-follow.on { color: #04121f; background: var(--accent, #6fd3ff); }
+@media (max-width: 640px) { .vc-bar { top: 54px; right: 8px; } .vc-btn { padding: 6px 10px; } }
+
+/* Life: expandable trees + organ-system wheel (life_tree.js) */
+.lt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.lt-help { margin: 4px 0 8px; }
+.lt-k { display: inline-flex; align-items: center; gap: 5px; margin-right: 10px; white-space: nowrap; }
+.lt-k::before { content: ""; width: 22px; height: 0; border-top: 2px solid var(--c); }
+.lt-k.dash::before { border-top-style: dashed; } .lt-k.dot::before { border-top-style: dotted; }
+.lt-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
+.lt-grid > .lt-pane[hidden], .lt-grid > aside[hidden] { display: none !important; }
+.lt-pane:has(.lt-wheel-wrap) { grid-column: 1 / -1; }
+.lt-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.lt-find { flex: 1 1 220px; min-width: 160px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(4, 12, 26, .7); color: inherit; }
+.lt-view { position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: radial-gradient(900px 600px at 30% 40%, #0d1b33, #050a14); cursor: grab; touch-action: none; }
+.lt-view.grab { cursor: grabbing; }
+.lt-svg { width: 100%; height: 100%; display: block; }
+.lt-e { fill: none; stroke-width: 1.4; opacity: .75; }
+.lt-e-dev { stroke: #9ece6a; } .lt-e-stage { stroke: #e0af68; stroke-width: 2; } .lt-e-kind { stroke: #7dcfff; stroke-dasharray: 5 4; }
+.lt-e-group { stroke: #565f89; stroke-dasharray: 2 3; } .lt-e-part { stroke: #73daca; } .lt-e-cells { stroke: #bb9af7; stroke-dasharray: 1.5 3; } .lt-e-sys { stroke: #ff9e64; }
+.lt-n { cursor: pointer; } .lt-n text { fill: #e6edf6; font-size: 12px; dominant-baseline: middle; user-select: none; }
+.lt-n.grp text { fill: #a9b1d6; font-style: italic; }
+.lt-n circle { stroke: rgba(0,0,0,.4); stroke-width: 1; } .lt-n circle.more { stroke: #fff; stroke-width: 1.6; stroke-dasharray: 2 2; }
+.lt-n:hover circle, .lt-n.sel circle { stroke: #fff; stroke-width: 2.6; stroke-dasharray: none; } .lt-n.sel text { font-weight: 700; fill: #fff; }
+.lt-n .lt-b { fill: #ffd166; font-size: 11px; font-weight: 700; }
+.lt-detail { position: sticky; top: 70px; max-height: 76vh; overflow: auto; }
+.lt-ix { margin: 8px 0; } .lt-ix b { font-size: 13px; }
+.lt-wheel-wrap { display: grid; grid-template-columns: minmax(280px, 520px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.lt-wheel { width: 100%; height: auto; }
+.lt-ch { fill: none; stroke: rgba(125, 207, 255, .28); cursor: pointer; transition: stroke .2s; } .lt-ch:hover, .lt-ch.on { stroke: rgba(255, 209, 102, .9); }
+.lt-sys { cursor: pointer; } .lt-sys circle { fill: #0d1b33; stroke: #7dcfff; stroke-width: 2; } .lt-sys.on circle { stroke: #ffd166; fill: #2a2140; }
+.lt-sic { font-size: 15px; pointer-events: none; } .lt-sl { fill: #e6edf6; font-size: 13px; font-weight: 600; }
+.lt-wheel-list { max-height: 70vh; overflow: auto; }
+@media (max-width: 900px) { .lt-grid, .lt-wheel-wrap { grid-template-columns: 1fr; } .lt-detail { position: static; max-height: none; } }

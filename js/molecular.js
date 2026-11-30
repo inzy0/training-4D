@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAtlas } from './atlas_data.js';
 import { studio } from './look.js';
-import { pointerControls, surfacePicker } from './view_controls.js';
+import { pointerControls, surfacePicker, autoCentre } from './view_controls.js';
 import { lut } from './imaging_viewer.js';
 import { setupPhysiology } from './physiology.js';
 
@@ -49,6 +49,7 @@ export async function startMolecular() {
   const box = atlas.box, c = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).y;
   camera.position.set(c.x, c.y, c.z + atlas.anchors.anterior * h * 2.0); controls.target.copy(c); controls.update();
   M.pc = pointerControls({ controls, camera, canvas, pick: surfacePicker(camera, canvas, () => M.meshes.filter((m) => m.userData.opT > 0.2)) }); M.pc.setHome();
+  M.ac = autoCentre({ canvas, camera, controls, objects: () => M.meshes.filter((m) => m.userData.opT > 0.2) });
   setupUI(); picking(canvas); setupPhysiology(M); import('./learn.js').then((m) => m.setupLearn()); import('./body_function.js').then((m) => m.setupFunction(M));
   status.textContent = `${M.tissueOf.size} of ${Object.keys(TM.map).length + TM.not_in_model.length} Protein Atlas tissues are on this body · search a gene or a pathway, or click a coloured organ`;
   renderer.setAnimationLoop(() => { M.pc.tick(); controls.update(); if (!M.cur) M.onTick?.(performance.now()); M.onFrame?.(performance.now()); animate(); renderer.render(scene, camera); });

@@ -18,32 +18,10 @@ function levels(D) {
     <div id="life-rung-detail" class="life-detail"></div></section>`;
 }
 
-function treeSvg(D) {
-  // columns by depth from the root; rows packed per column. Lines drawn parent -> child.
-  const byId = Object.fromEntries(D.tree.map((n) => [n.id, { ...n, children: [] }]));
-  D.tree.forEach((n) => { if (n.parent && byId[n.parent]) byId[n.parent].children.push(byId[n.id]); });
-  const roots = D.tree.filter((n) => !n.parent).map((n) => byId[n.id]);
-  const depth = (n, d = 0) => { n.d = d; let leaves = 0; if (!n.children.length) { n.row = rowCount[d] = (rowCount[d] || 0); return 1; } n.children.forEach((c) => { leaves += depth(c, d + 1); }); n.row = n.children.reduce((a, c) => a + c.row, 0) / n.children.length; return leaves; };
-  const rowCount = {}; let leafY = 0;
-  const assignLeaf = (n) => { if (!n.children.length) { n.row = leafY++; } else { n.children.forEach(assignLeaf); n.row = (n.children[0].row + n.children[n.children.length - 1].row) / 2; } };
-  roots.forEach((r) => { depth(r); });
-  leafY = 0; roots.forEach(assignLeaf);
-  const ROWH = 44, R = 8; const maxD = Math.max(0, ...Object.values(byId).map((n) => n.d || 0)); // depth lives on the byId copies, not D.tree
-  const colX = []; let cx = 20; for (let d = 0; d <= maxD; d++) { colX[d] = cx; cx += d < 2 ? 104 : 178; }  // tighten sparse early columns
-  const W = cx + 40, H = leafY * ROWH + 30;
-  const X = (n) => colX[n.d], Y = (n) => 20 + n.row * ROWH;
-  const nodes = Object.values(byId), lines = [];
-  nodes.forEach((n) => n.children.forEach((c) => lines.push(`<path d="M${X(n) + 70} ${Y(n)} C${X(n) + 130} ${Y(n)}, ${X(c) - 60} ${Y(c)}, ${X(c)} ${Y(c)}" class="life-edge"/>`)));
-  const dots = nodes.map((n) => `<g class="life-node" data-node="${n.id}" transform="translate(${X(n)},${Y(n)})">
-    <circle r="${R}" fill="${KIND[n.kind] || '#9ece6a'}"/><text x="${R + 6}" y="4">${esc(n.name)}</text></g>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="life-tree-svg" role="img" aria-label="Cell family tree">${lines.join('')}${dots}</svg>`;
-}
-
 function tree(D) {
-  return `<section class="card life-sec" id="life-tree"><div class="card-h"><h2>🌳 Cell family tree</h2><small>one stem cell → every cell type</small></div>
-    <p class="fine">From one fertilised cell, divisions branch into the three germ layers and then into every specialised cell. Colours mark potency: <span class="life-k" style="--c:#ff9e64">totipotent</span> <span class="life-k" style="--c:#f7768e">pluripotent</span> <span class="life-k" style="--c:#bb9af7">germ layer</span> <span class="life-k" style="--c:#7dcfff">stem</span> <span class="life-k" style="--c:#7aa2f7">progenitor</span> <span class="life-k" style="--c:#9ece6a">specialised cell</span>. The whole tree is shown at once (scroll sideways on a narrow screen). Tap a node for its sourced description and Cell Ontology ID. Cell names and IDs are from the Cell Ontology; this is a sourced teaching subset (${D.tree.length} cell types), not every one of the body's ~200.</p>
-    <div class="life-tree-wrap">${treeSvg(D)}</div>
-    <div id="life-node-detail" class="life-detail"></div></section>`;
+  return `<section class="card life-sec" id="life-tree"><div class="card-h"><h2>🌳 Cell family tree, body organisation &amp; how systems work together</h2><small>open and shrink, as deep as the sources go</small></div>
+    <p class="fine">From one fertilised cell, divisions branch into the three germ layers and then into every specialised cell, with the in-between maturation stages. Every node opens further: what it <b>develops into</b> and its <b>kinds</b> (sub-types). The second view goes from the whole body to organ systems, organs, their parts and tissues, and the cells found in each. The third shows how the organ systems work together. Colours on the cell tree mark potency: <span class="life-k" style="--c:#ff9e64">totipotent</span> <span class="life-k" style="--c:#f7768e">pluripotent</span> <span class="life-k" style="--c:#bb9af7">germ layer</span> <span class="life-k" style="--c:#7dcfff">stem</span> <span class="life-k" style="--c:#7aa2f7">progenitor</span> <span class="life-k" style="--c:#9ece6a">specialised cell</span>.</p>
+    <div id="life-trees"><p class="fine muted">Loading the trees…</p></div></section>`;
 }
 
 // --- original schematic scenes for the 4D development player (drawn here, not copied from anywhere) ---
@@ -137,15 +115,7 @@ export async function startLife() {
   }));
   host.querySelector('.life-rung')?.click();
 
-  const nd = host.querySelector('#life-node-detail');
-  const nodeMap = Object.fromEntries(D.tree.map((n) => [n.id, n]));
-  host.querySelectorAll('.life-node').forEach((g) => (g.onclick = () => {
-    host.querySelectorAll('.life-node').forEach((x) => x.classList.toggle('sel', x === g));
-    const n = nodeMap[g.dataset.node];
-    nd.innerHTML = `<h3>${esc(n.name)} <small class="muted">${esc(n.kind)}${n.cl ? ' · ' + esc(n.cl) : ''}</small></h3>${quoteHtml(n.quote)}
-      ${n.cl ? `<p class="fine"><a href="https://www.ebi.ac.uk/ols4/ontologies/cl/classes?obo_id=${esc(n.cl)}" target="_blank" rel="noopener noreferrer">${esc(n.cl)} in the Cell Ontology ↗</a></p>` : ''}`;
-    nd.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }));
+  import('./life_tree.js').then((m) => m.lifeTrees(host.querySelector('#life-trees')));
 
   // 4D development player: scrub or autoplay through the 16 stages
   const sceneEl = host.querySelector('#life-scene'), cap = host.querySelector('#life-cap');

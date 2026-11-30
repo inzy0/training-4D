@@ -6,7 +6,7 @@
 import { listCameras, addCamera, removeCamera, lockAlignment, multicam } from './multicam.js';
 import { getPoseModel, setPoseModel } from './mirror.js';
 import * as THREE from 'three';
-import { pointerControls, surfacePicker } from './view_controls.js';
+import { pointerControls, surfacePicker, autoCentre } from './view_controls.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAtlas } from './atlas_data.js';
 import { studio, materialFor, tissueKind, KIND_LABEL, DEPTH_CLASSES } from './look.js';
@@ -116,6 +116,7 @@ async function startMotionLabInner() {
   camera.position.set(c.x, c.y, c.z + L.atlas.anchors.anterior * h * 2.4); controls.target.copy(c); controls.update();
   floor(box);
   L.pc = pointerControls({ controls, camera, canvas, pick: surfacePicker(camera, canvas, () => [...L.groups.values()].flatMap((g) => g.children.filter((c) => c.visible && c.isMesh))) }); L.pc.setHome();
+  L.ac = autoCentre({ canvas, camera, controls, objects: () => [...L.groups.values()] });
   setupUI();
   L.M = poseMatrices(L.rig, {}); applyMatrices();
   renderAudit();

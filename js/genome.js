@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { autoCentre } from './view_controls.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -193,6 +194,7 @@ function initThree() {
   OC = new OrbitControls(C, cv); OC.enableDamping = true;
   S.add(new THREE.AmbientLight(0xffffff, 0.35)); const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(60, 80, 100); S.add(dl); const rl = new THREE.PointLight(0x4cc9f0, 400, 400); rl.position.set(-80, -40, 60); S.add(rl);
   root = new THREE.Group(); S.add(root);
+  G.ac = autoCentre({ canvas: cv, camera: C, controls: OC, objects: () => [root], before: () => { G.fly = null; } });
   const fit = () => { const r = cv.parentElement.getBoundingClientRect(); const w = r.width - 2, h = Math.max(380, Math.min(620, w * 0.58)); R.setSize(w, h, false); cv.style.width = `${w}px`; cv.style.height = `${h}px`; C.aspect = w / h; C.updateProjectionMatrix(); };
   new ResizeObserver(fit).observe(cv.parentElement); fit();
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
