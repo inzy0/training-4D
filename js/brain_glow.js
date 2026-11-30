@@ -87,6 +87,11 @@ export function show(id, opt = {}) {
   document.querySelectorAll('[data-gl]').forEach((b) => b.classList.toggle('on', b.dataset.gl === id));
   const tag = $('#gl-tag');
   G.state = id;
+  if (B.spinalG) { // the spinal-segment schematic (bands + roots) is not a brain mesh: hide it while a state glows, restore after
+    if (id && G.spWas == null) G.spWas = B.spinalG.visible;
+    B.spinalG.visible = id ? false : (G.spWas ?? B.spinalG.visible);
+    if (!id) G.spWas = null;
+  }
   if (!G.live && !G.tour) try { history.replaceState(null, '', id ? `#brain/feel-${id}` : '#brain'); } catch { /* ignore */ }
   if (!id) { $('#gl-cards').innerHTML = ''; if (tag) tag.hidden = true; hooks.apply(); return; }
   const s = D.states.find((x) => x.id === id); if (!s) return;

@@ -73,6 +73,19 @@ export function labExtras() { return { BIO, posedPoint, restLandmarks, LANDMARK_
 let LOAD_PROVIDER = null; const FRAME_HOOKS = new Set();
 export function setLoadProvider(fn) { LOAD_PROVIDER = fn; }
 export function onLabFrame(fn) { FRAME_HOOKS.add(fn); return () => FRAME_HOOKS.delete(fn); }
+// js/bio_studio.js: called right after each render (the video recorder copies the canvas there)
+const RENDER_HOOKS = new Set();
+export function onLabRender(fn) { RENDER_HOOKS.add(fn); return () => RENDER_HOOKS.delete(fn); }
+// js/bio_studio.js drives the twin from joint angles (the same commanded() pose model as Demo), exactly: no solver
+// round trip, so locked joints hold their angle. `lift` (cm) raises the body for flight phases.
+export function labDrive(p, t, lift = 0) {
+  const R = commanded(p); const { W, M } = landmarksFrom(R);
+  L.W = W; L.vis = null; L.src = 'studio'; L.R = R; L.Fref = L.FrefRest;
+  L.jumpLift = lift > 0 ? { l: lift, r: lift } : null;
+  L.M = ground(M); applyMatrices(); L.meas = measure(W, R); L.lastFrameT = t;
+  stepBiomech(t);
+}
+export { commanded, applyLook as labApplyLook };
 
 let labStarted = null;
 export function startMotionLab() { return (labStarted ||= startMotionLabInner()); }
@@ -109,6 +122,7 @@ async function startMotionLabInner() {
   import('./movement_studio.js').then((m) => m.initStudio()).catch((e) => console.error('movement studio', e));
   import('./equipment.js').then((m) => m.initEquipment()).catch((e) => console.error('equipment', e));
   import('./lab_capture.js').then((m) => m.initCapture()).catch((e) => console.error('camera studio', e));
+  import('./bio_studio.js').then((m) => m.initBioStudio()).catch((e) => console.error('biomechanics studio', e));
   status.textContent = `${L.rig.segs.size} rigid segments · ${Object.keys(L.rig.J).length} joint centres · ${Object.keys(L.rig.LM).length} bony landmarks. Start the camera, or press Demo.`;
   subscribeFrames(onFrame);
   renderer.setAnimationLoop(tick);
@@ -118,6 +132,7 @@ function floor(box) {
   const g = new THREE.Mesh(new THREE.CircleGeometry(0.9, 64), new THREE.MeshStandardMaterial({ color: 0x0b1a30, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.75 }));
   g.rotation.x = -Math.PI / 2; g.position.y = box.min.y - 0.005; L.scene.add(g);
   const grid = new THREE.PolarGridHelper(0.9, 12, 6, 64, 0x2a4d7a, 0x1a3354); grid.position.y = box.min.y - 0.004; L.scene.add(grid);
+  L.floor = { disc: g, grid, y: box.min.y - 0.005 }; // js/bio_studio.js resizes / recolours these
 }
 
 function buildTwin() {
@@ -176,7 +191,8 @@ function applyLook() {
     } else if (L.bioSet && part.layer === 'muscles' && (L.bioSet.has(part.name) || L.bioGhost)) {
       const b = L.bioSet.get(part.name);
       if (b) { mat = bioMat(b); vis = true; } else mat = ghostMat;
-    } else if ((L.hiSegs || []).includes(key) && tissueKind(part) === 'bone') mat = hiMat;
+    } else if (L.segTint?.has(key) && tissueKind(part) === 'bone') mat = kindMat('col:' + L.segTint.get(key)); // Biomechanics Studio: locked / selected joints
+    else if ((L.hiSegs || []).includes(key) && tissueKind(part) === 'bone') mat = hiMat;
     if (L.unseen?.has(key) && !L.jmSet) mat = unseenMat(); // posed by assumption (seated / out of view), not measured
     m.material = mat; m.visible = vis;
   }));
@@ -361,6 +377,7 @@ function tick(now) {
   L.pc?.tick(); L.controls.update();
   for (const f of FRAME_HOOKS) { try { f(now / 1000); } catch (e) { console.error('lab frame hook', e); } }
   L.renderer.render(L.scene, L.camera);
+  for (const f of RENDER_HOOKS) { try { f(now / 1000); } catch (e) { console.error('lab render hook', e); } }
   drawLabels();
   if (now - uiT > 150) { uiT = now; updatePanels(now / 1000); }
 }

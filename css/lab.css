@@ -1206,3 +1206,62 @@ blockquote.q footer { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .gx-tips li { margin: 3px 0; }
 .gx-row select { background: rgba(2,8,18,.6); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; }
 #gx-strip[hidden] { display: none !important; }
+
+/* ---------------- Biomechanics Studio 4D (js/bio_studio.js) ---------------- */
+#bs-stage[hidden], .bs-timeline[hidden], #bs-body[hidden], .bs-hint[hidden], .bs-toast[hidden], .bs-labels > div[hidden] { display: none !important; }
+.bs-tools { position: absolute; left: 12px; top: 48px; z-index: 6; display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 12px; background: rgba(5, 12, 24, 0.78); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.bs-tools button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 17px; cursor: pointer; }
+.bs-tools button:hover { background: rgba(111, 211, 255, 0.12); }
+.bs-tools button.on { border-color: var(--accent); background: rgba(111, 211, 255, 0.22); }
+.bs-sep { height: 1px; background: var(--line); margin: 2px 0; }
+.bs-labels { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.bs-lab { position: absolute; left: 0; top: 0; padding: 3px 7px; border-radius: 7px; border: 1px solid #fff; background: rgba(5, 10, 20, 0.8); color: #e8f2ff; font-size: 12px; white-space: nowrap; margin: -12px 0 0 8px; }
+.bs-lab small { color: #b9cbe2; }
+.bs-lab.sel { box-shadow: 0 0 0 2px var(--accent); }
+.bs-lab.lock { padding: 1px 4px; font-size: 14px; margin: -10px 0 0 -10px; }
+.bs-hint { position: absolute; left: 58px; top: 50px; z-index: 6; max-width: min(60%, 420px); padding: 5px 9px; border-radius: 8px; background: rgba(5, 12, 24, 0.8); border: 1px solid var(--line); font-size: 12px; color: var(--text); pointer-events: none; }
+.bs-timeline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.bs-timeline > button:not(.ghost-btn) { min-width: 34px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: rgba(2, 8, 18, 0.6); color: var(--text); cursor: pointer; }
+.bs-timeline select { background: rgba(2, 8, 18, 0.6); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+.bs-scrub { position: relative; flex: 1 1 220px; min-width: 160px; padding-top: 14px; }
+.bs-scrub input { width: 100%; }
+.bs-keys { position: absolute; left: 8px; right: 8px; top: 0; height: 14px; }
+.bs-key { position: absolute; transform: translateX(-50%); top: -2px; border: 0; background: none; color: var(--hot); font-size: 12px; cursor: pointer; padding: 0 2px; }
+.bs-key.on { color: var(--accent); text-shadow: 0 0 6px var(--accent); }
+.bs-timeline .rec, .bs-card .rec { color: #ff6b6b; border-color: #ff6b6b; }
+.bs-card .bs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
+.bs-card .bs-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.bs-card .bs-grid3 input[type=number] { width: 100%; }
+.bs-card input[type=number] { width: 70px; background: rgba(2, 8, 18, 0.6); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+.bs-card input:not([type]), .bs-card input[type=text] { background: rgba(2, 8, 18, 0.6); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
+.bs-card select { background: rgba(2, 8, 18, 0.6); color: var(--text); border: 1px solid var(--line); border-radius: 6px; max-width: 100%; }
+.bs-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.bs-tabs button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.bs-tabs button.on { color: var(--text); border-color: var(--accent); background: rgba(111, 211, 255, 0.14); }
+.bs-jg { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.bs-jg > b { width: 100%; font-size: 12px; color: var(--muted); }
+.bs-jc { border: 1px solid var(--line); background: rgba(2, 8, 18, 0.5); color: var(--text); border-radius: 999px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.bs-jc.on { border-color: #4cc9f0; background: rgba(76, 201, 240, 0.2); }
+.bs-jc.locked { border-color: #ffd166; color: #ffd166; }
+.bs-jed { margin: 8px 0; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); }
+.bs-sl { display: grid; grid-template-columns: minmax(90px, 1.2fr) minmax(80px, 2fr) auto auto; gap: 6px; align-items: center; font-size: 12px; margin: 4px 0; }
+.bs-sl input[type=number] { width: 58px; }
+.bs-num { white-space: nowrap; }
+.bs-lk { border: 1px solid var(--line); background: none; border-radius: 6px; cursor: pointer; padding: 1px 4px; }
+.bs-lk.on { border-color: #ffd166; }
+.bs-alist { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.bs-ai { border: 1px solid var(--line); background: rgba(2, 8, 18, 0.5); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+.bs-ai.on { border-color: var(--accent); }
+.bs-aed { padding: 8px; border-radius: 10px; border: 1px solid var(--accent); background: rgba(111, 211, 255, 0.06); margin: 6px 0; font-size: 12px; }
+.bs-aed label { display: inline-flex; align-items: center; gap: 4px; }
+.bs-ktable { width: 100%; font-size: 12px; border-collapse: collapse; }
+.bs-ktable input { width: 100%; }
+.bs-ktable td, .bs-ktable th { padding: 2px 3px; text-align: left; }
+.bs-step { border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; margin: 6px 0; }
+.bs-step summary { cursor: pointer; }
+.bs-step blockquote { margin: 6px 0 2px; padding-left: 9px; border-left: 3px solid var(--accent2); font-size: 13px; }
+.bs-vid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.bs-vid video { width: 100%; max-height: 220px; border-radius: 8px; background: #000; }
+#bs-live .good { color: var(--ok); } #bs-live .poor { color: #ff6b6b; }
+.bs-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; max-width: min(92vw, 560px); padding: 9px 14px; border-radius: 10px; background: rgba(5, 12, 24, 0.94); border: 1px solid var(--accent); color: var(--text); font-size: 13px; }
+@media (max-width: 700px) { .bs-tools { flex-direction: row; flex-wrap: wrap; top: auto; bottom: 8px; left: 8px; right: 8px; } .bs-hint { left: 8px; top: 48px; } .bs-sl { grid-template-columns: 1fr 1fr auto auto; } }
