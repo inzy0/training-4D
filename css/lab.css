@@ -1165,3 +1165,44 @@ blockquote.q footer { font-size: 11px; color: var(--muted); margin-top: 4px; }
 @media (max-width: 620px) { .gx-cards, .gx-grid { grid-template-columns: 1fr; } #gx-preview { width: 150px; } }
 /* the hidden attribute must win over the display rules above (else an empty blur layer covers the page) */
 #gx-guide[hidden], #gx-preview[hidden], #gx-box[hidden] { display: none !important; }
+
+/* ===================== Brain map: Feel & move glow ===================== */
+.gl-card-main { border-color: rgba(255, 93, 143, 0.35); }
+.gl-h { margin: 10px 0 6px; font-size: 12.5px; color: var(--accent2); letter-spacing: .03em; }
+.gl-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-chip { border: 1px solid var(--line); background: rgba(5,12,24,.55); color: var(--text); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.gl-chip:hover { border-color: var(--accent); }
+.gl-chip.on { background: linear-gradient(135deg, rgba(255,93,143,.35), rgba(111,211,255,.3)); border-color: var(--accent); box-shadow: 0 0 12px rgba(111,211,255,.35); }
+.gl-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0 6px; font-size: 12.5px; }
+.gl-card { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 6px 0; background: rgba(5,12,24,.35); cursor: pointer; }
+.gl-card:hover { border-color: rgba(111,211,255,.45); }
+.gl-ch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gl-ch .sw { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.gl-card blockquote { margin: 6px 0 4px; padding-left: 9px; border-left: 2px solid var(--line); font-size: 12.5px; color: #c7dbf3; }
+.gl-approx { color: var(--warn); }
+#gl-tag { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; background: rgba(5,12,24,.82); border: 1px solid rgba(255,93,143,.45); font-size: 15px; font-weight: 650; text-align: center; pointer-events: none; box-shadow: 0 0 18px rgba(255,93,143,.25); }
+#gl-tag small { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); }
+#gl-tag[hidden] { display: none; }
+
+/* Hands-free v2: dwell ring, cheat strip, skeleton, readout, schemes */
+#gx-cursor { --p: 0; }
+#gx-cursor svg circle.gx-dw { stroke: var(--hot); stroke-width: 3; fill: none; stroke-dasharray: calc(var(--p) * 1) 1; transform: rotate(-90deg); transform-origin: 20px 20px; filter: none; }
+#gx-cursor svg circle.gx-dot { fill: var(--accent); stroke: none; }
+#gx-cursor[data-g="two"] svg circle.gx-ring, #gx-cursor[data-g="pinch"] svg circle.gx-ring { stroke: var(--hot); }
+#gx-cursor[data-g="drag"] svg circle.gx-ring, #gx-cursor[data-g="fist"] svg circle.gx-ring { stroke: var(--warn); stroke-width: 4; }
+#gx-cursor[data-g="three"] svg circle.gx-ring, #gx-cursor[data-g="palm"] svg circle.gx-ring, #gx-cursor[data-g="thumbup"] svg circle.gx-ring, #gx-cursor[data-g="thumbdown"] svg circle.gx-ring { stroke: var(--ok); }
+#gx-strip { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: min(900px, 94vw); padding: 5px 8px; border-radius: 14px; background: rgba(5,12,24,.82); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); pointer-events: none; z-index: 99990; }
+#gx-strip span { padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; transition: all .12s; }
+#gx-strip span b { font-size: 14px; }
+#gx-strip span.on { color: var(--text); border-color: var(--accent); background: rgba(111,211,255,.16); }
+#gx-preview canvas#gx-skel { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#gx-readout { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text); text-shadow: 0 1px 4px #000; padding: 0 4px; }
+#gx-hud { bottom: 64px; }
+.gx-tabs { display: flex; gap: 6px; margin: 10px 0 4px; }
+.gx-tabs button { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.gx-tabs button.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #02101d; font-weight: 650; border-color: transparent; }
+.gx-guide-in h3 { margin: 12px 0 6px; font-size: 14px; color: var(--accent2); }
+.gx-tips { margin: 4px 0 8px; padding-left: 18px; }
+.gx-tips li { margin: 3px 0; }
+.gx-row select { background: rgba(2,8,18,.6); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; }
+#gx-strip[hidden] { display: none !important; }

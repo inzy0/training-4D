@@ -21,14 +21,15 @@ import { setupZNerves, zCheck } from './znerves.js';
 import { setupPathways } from './pathways.js';
 import { setupNeurochem, neurochemPanel, regionCard, G_NET } from './neurochem.js';
 import { areasPanel } from './areas.js';
+import { glowPanel } from './brain_glow.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const GROUPS = [
-  ['Frontal lobe', /frontal gyrus|precentral/, '#ff8fab'], ['Parietal lobe', /postcentral|parietal lobule|supramarginal|angular gyrus/, '#ffd166'],
+  ['Frontal lobe', /frontal gyrus|precentral|^orbital gyrus$/, '#ff8fab'], ['Parietal lobe', /postcentral|parietal lobule|supramarginal|angular gyrus/, '#ffd166'],
   ['Temporal lobe', /temporal gyrus|fusiform/, '#06d6a0'], ['Occipital lobe', /occipital lobe/, '#4cc9f0'],
   ['Limbic system', /cingulate|hippocamp|parahippocampal/, '#b388ff'], ['Insula', /\binsula\b/, '#f78c6b'],
-  ['Deep grey matter and midbrain', /hypothalamus|habenula|pineal|tuber cinereum|colliculus|internal capsule/, '#e9ff70'],
+  ['Deep grey matter and midbrain', /^(left|right) thalamus$|hypothalamus|habenula|pineal|tuber cinereum|colliculus|internal capsule/, '#e9ff70'],
   ['Ventricles (CSF)', /ventricle|aqueduct/, '#5fa8ff'], ['Cerebral white matter', /white matter of/, '#e8eef5'],
   ['Brainstem and cerebellum', /^cerebellum$|segment of metencephalon|segment of hindbrain/, '#90e0ef'],
   ['Basal ganglia, thalamic and limbic nuclei', /caudate nucleus|putamen|globus pallidus|amygdala|mammillary body|geniculate body|stria terminalis|fornix|septum of telencephalon|anterior commissure|posterior commissure|peduncle of midbrain|stria medullaris|lamina terminalis|corpus callosum|brachium of .* colliculus/, '#ff70a6'],
@@ -79,7 +80,7 @@ export async function startBrain() {
   for (const { part, geometry } of atlas.parts) {
     const n = part.name; let kind = null, color = null, gname = null;
     const g = grpOf(n);
-    if (g && (inBrain(n) || part.layer === 'nerves')) { kind = 'brain'; gname = g[0]; color = g[2]; }
+    if (g && (inBrain(n) || part.layer === 'nerves' || /^(left|right) thalamus$/.test(n))) { /* BodyParts3D files the thalamus under organs, no part-of chain */ kind = 'brain'; gname = g[0]; color = g[2]; }
     else if (NERVE_RE.test(n) && (part.layer === 'nerves')) { kind = 'nerve'; color = '#ffe14d'; gname = 'Cranial nerves'; }
     else if (ART_RE.test(n) && part.layer === 'arteries') { kind = 'artery'; color = '#ff3b4e'; gname = 'Cerebral arteries'; }
     else if (SKULL_RE.test(n)) { kind = 'skull'; color = '#d9d4c7'; gname = 'Skull'; }
@@ -144,6 +145,7 @@ export async function startBrain() {
     m.visible = true; m.geometry.computeBoundingSphere(); B.pc.flyTo(m.geometry.boundingSphere.center.clone(), Math.max(0.08, m.geometry.boundingSphere.radius * 6));
     if (B.selMesh !== m) selectMesh(m);
   } });
+  glowPanel(B, { apply: applyAll, prepare: () => { $('#br-labels').checked = false; document.querySelectorAll('[data-tr],[data-fam]').forEach((c) => { c.checked = false; }); } }).catch((e) => console.error('glow', e));
   neurochemPanel(B, {
     cortex: (mode) => { // normal / ghost / hide / scatter the cerebral cortex so deep structures can be seen
       const cortexGroups = new Set(['Frontal lobe', 'Parietal lobe', 'Temporal lobe', 'Occipital lobe', 'Insula', 'Limbic system', 'Cerebral white matter']);
@@ -178,7 +180,7 @@ export async function startBrain() {
   $('#br-body').onclick = () => { const b = new THREE.Box3(); B.meshes.filter((x) => x.visible).forEach((x) => b.expandByObject(x)); const A = B.atlas.anchors; B.camera.position.copy(B.controls.target.clone().add(new THREE.Vector3(-0.55 * A.leftX, 0.12, 0.82 * A.anterior).normalize())); B.controls.update(); B.pc.flyTo(b.getCenter(new THREE.Vector3()), b.getSize(new THREE.Vector3()).length() * 1.9); };
   $('#br-head').onclick = () => B.pc.flyTo(B.center.clone(), B.box.getSize(new THREE.Vector3()).length() * 1.4);
   status.textContent = `${B.meshes.filter((m) => m.userData.kind === 'brain').length} brain structures · ${B.tracts.length} tracts (${TJ.tracts.reduce((n, t) => n + t.lines, 0).toLocaleString()} streamlines shown) · drag to rotate around the point you press, scroll to zoom to the pointer`;
-  renderer.setAnimationLoop(() => { B.pc.tick(); controls.update(); renderer.render(scene, camera); labels(); });
+  renderer.setAnimationLoop((t) => { B.pc.tick(); controls.update(); B.glowTick?.(t); renderer.render(scene, camera); labels(); });
   window.__brain = B;
 }
 
@@ -223,6 +225,10 @@ function applyAll() {
     m.visible = on.has(g) && !(s === 'L' && !showL) && !(s === 'R' && !showR);
     if (m.userData.kind === 'brain') { const o = CORTEX.has(g) ? op : 1; m.material.opacity = o; m.material.depthWrite = o > 0.95; m.material.transparent = o < 1; }
     const sel = B.selMesh === m; m.material.emissive = new THREE.Color(sel ? 0x3fa9ff : 0x000000); m.material.emissiveIntensity = sel ? 0.6 : 0;
+    if (B.glow?.size) { // Feel & move: lit areas solid and glowing, everything else (any kind: nerves, arteries, skull) ghosted
+      if (B.glow.has(m)) { m.visible = true; m.material.opacity = 1; m.material.transparent = false; m.material.depthWrite = true; m.material.emissive = B.glow.get(m).clone(); m.material.emissiveIntensity = 0.8; }
+      else { m.material.opacity = Math.min(m.material.opacity, m.userData.kind === 'brain' ? 0.04 : 0.03); m.material.transparent = true; m.material.depthWrite = false; }
+    }
     // explode: push away from the brain centre along the direction to the structure
     if (m.userData.kind === 'brain') { const d = m.userData.base.clone().sub(B.center); m.position.copy(d.multiplyScalar(ex * 0.9)); } else m.position.set(0, 0, 0);
   }
