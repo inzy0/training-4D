@@ -45,13 +45,20 @@
     <button role="tab" data-mode="clinical" aria-selected="false">Clinical</button>
     <button role="tab" data-mode="tests" aria-selected="false">Tests &amp; labs</button>
     <button role="tab" data-mode="genome" aria-selected="false">DNA → Protein</button>
+    <button role="tab" data-mode="life" aria-selected="false">Life: cell → body</button>
     <button role="tab" data-mode="imaging" aria-selected="false">Imaging</button>
+    <button role="tab" data-mode="academy" aria-selected="false">Imaging Academy</button>
     <button role="tab" data-mode="train" aria-selected="false">Training 4D</button>
+    <button role="tab" data-mode="nutrition" aria-selected="false">Nutrition</button>
+    <button role="tab" data-mode="emergency" aria-selected="false">Emergency</button>
     <button role="tab" data-mode="space" aria-selected="false">Space</button>
     <button role="tab" data-mode="ext" aria-selected="false">Extensions</button>
     <button role="tab" data-mode="about" aria-selected="false">About</button>
   </nav>
   <div class="chips">
+    <button class="chip sq-btn" id="sq-open" title="Search the whole site (Ctrl+K)">🔍 Search <kbd>Ctrl K</kbd></button>
+    <button class="chip mp-btn" id="an-open" title="Draw on the page: pencil, highlighter, laser pointer, pins (Alt+D)">✏ Draw</button>
+    <button class="chip mp-btn" id="mp-open" title="Mini video player (YouTube)">▶ Player</button>
     <a class="author" href="https://www.linkedin.com/in/dr-inzamam-shaikh-pt-05059a199/" target="_blank" rel="noopener noreferrer" title="Inzamam Shaikh on LinkedIn">
       <span class="author-ring"><img src="/training-4D/img/author.jpg" alt="Inzamam Shaikh" width="30" height="30" loading="eager" decoding="async"></span>
       <span class="author-txt"><small>Created by</small><b>Inzamam Shaikh</b></span>
@@ -134,10 +141,15 @@
     <section class="card">
       <div class="card-h"><h2>Joint angles</h2>
         <span><button id="rom-reset" class="ghost-btn">Reset ROM</button> <button id="rec-btn" class="ghost-btn">Record angles</button> <small id="rec-count" class="muted"></small></span></div>
-      <table id="joint-table"><thead><tr><th>Joint</th><th>Now</th><th>Range</th><th>°/s</th></tr></thead><tbody></tbody></table>
+      <div class="calib"><button id="calib-btn" class="ghost-btn">◎ Calibrate neutral (3 s)</button> <button id="calib-clear" class="ghost-btn tiny">clear</button>
+        <p class="fine" id="calib-status"></p><p class="fine" id="setup-live"></p></div>
+      <table id="joint-table"><thead><tr><th>Joint</th><th>Now ± stability</th><th>Range</th><th>°/s</th></tr></thead><tbody></tbody></table>
+      <h3 class="sym-h">Left vs right</h3>
+      <table id="sym-table"><thead><tr><th>Joint</th><th>Left</th><th>Right</th><th>L − R</th><th>Max L / R</th></tr></thead><tbody></tbody></table>
+      <p class="fine">Shoulders and hips: elevation from the trunk, and the plane it is in (0° frontal = abduction, about 30–45° = scapular plane / scaption, 90° sagittal = flexion, negative = extension), from one trunk frame shared by both sides. Readings are filtered (median of 5, then adaptive) and shown to 0.1° with their stability over the last second; stability under ±1° means a precise reading. Accuracy against a goniometer depends on the camera set-up (single camera, estimated depth): calibrate, face the camera squarely, keep the whole body in view.</p>
       <div class="spark-h"><small>Last 10 s: <b id="spark-label">—</b></small></div>
       <canvas id="spark" width="360" height="90"></canvas>
-      <p class="fine">Angles come from 3D landmarks estimated by one camera. Not yet validated against a goniometer or motion capture (gate V1).</p>
+      <p class="fine">Angles come from 3D landmarks estimated by one camera. Not yet validated against a goniometer or motion capture (gate V1). For the best accuracy choose the High accuracy performance mode (heavy pose model).</p>
     </section>
     <section class="card">
       <h2>Active zones</h2>
@@ -341,6 +353,7 @@
     <div id="mol-legend" class="mol-legend fine"></div>
   </section>
   <aside class="side">
+    <section class="card bf-card" id="mol-func"></section>
     <section class="card"><div class="card-h"><h2>Body systems: genes · pathways · tissues</h2><button id="mol-home" class="ghost-btn">Home</button></div>
       <input id="mol-q" type="search" class="mol-q" placeholder="Search a gene (INS, MYH7, HBB…) or a pathway (glycolysis, muscle contraction…)">
       <div id="mol-results"></div>
@@ -376,8 +389,20 @@
 <!-- ============================================================ TISSUE LAB 4D (js/tissue.js) -->
 <main id="mode-tissue" class="mode" hidden></main>
 
+<main id="mode-academy" class="mode" hidden>
+  <div id="academy-body" class="academy"></div>
+</main>
+<main id="mode-nutrition" class="mode" hidden>
+  <div id="nutrition-body" class="nutrition"></div>
+</main>
+<main id="mode-emergency" class="mode" hidden>
+  <div id="emergency-body" class="emergency"></div>
+</main>
 <main id="mode-space" class="mode" hidden>
   <div id="space-body" class="space"></div>
+</main>
+<main id="mode-life" class="mode" hidden>
+  <div id="life-body" class="life"></div>
 </main>
 
 <main id="mode-about" class="mode" hidden>
