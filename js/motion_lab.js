@@ -12,7 +12,7 @@ import { loadAtlas } from './atlas_data.js';
 import { studio, materialFor, tissueKind, KIND_LABEL, DEPTH_CLASSES } from './look.js';
 import { buildRig, restLandmarks, LANDMARK_SEG, segmentFrames, solve, poseMatrices, posedPoint, angleAt, relEuler, refineThorax, refineTrunk, tiltPelvis, LUMBOPELVIC_ALPHA } from './rig.js';
 import { LandmarkSmoother } from './kinematics.js';
-import { startMirror, subscribeFrames, extern } from './mirror.js';
+import { startMirror, stopMirror, subscribeFrames, extern } from './mirror.js';
 import { channels, bodyPosition, DrillRecognizer, DRILLS } from './drills.js';
 import { buildJointMap } from './joint_map.js';
 import { MUSCLE_ACTIONS } from './anatomy_maps.js';
@@ -575,6 +575,8 @@ function setupUI() {
   $('#lab-show-lm').onchange = (e) => { L.showLM = e.target.checked; applyDepth(); };
   $('#lab-show-labels').onchange = (e) => { L.showLabels = e.target.checked; };
   $('#lab-ghost').onchange = (e) => { L.ghost.visible = e.target.checked; };
+  $('#lab-cam-stop').onclick = () => stopMirror();
+  window.addEventListener('camera-off', () => { const v = $('#lab-video'); if (v) { v.pause(); v.srcObject = null; } });
   $('#lab-cam').onclick = async () => { L.studio?.stop(); await startMirror(); extern.pose = true; const v = $('#lab-video'); v.srcObject = $('#cam').srcObject; v.play().catch(() => {}); L.demo = null; $('#lab-demo').textContent = 'Demo motion'; $('#lab-demo-name').textContent = ''; };
   $('#lab-calib').onclick = calibrate;
   $('#lab-demo').onclick = () => { L.studio?.stop(); L.demo = L.demo ? null : true; $('#lab-demo').textContent = L.demo ? 'Stop demo' : 'Demo motion'; if (!L.demo) { $('#lab-demo-name').textContent = ''; } };

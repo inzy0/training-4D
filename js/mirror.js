@@ -12,7 +12,7 @@ import { LandmarkSmoother, extrapolate, hingeFlexion, shoulderAngles, hipAngles,
 import { mirrorRom, mirrorRomFeed, mirrorRomDraw } from './rom_panel.js';
 import { scanner, initScannerUI, setScannerEnabled, updateScanner } from './scanner.js';
 import { initMirrorAR, setMirrorAR } from './mirror_ar.js';
-import { multicam, fusePose, setMulticamModel } from './multicam.js';
+import { multicam, fusePose, setMulticamModel, removeCamera } from './multicam.js';
 
 const $ = (s) => document.querySelector(s);
 const HAND_BONES = handBones();
@@ -89,12 +89,31 @@ const state = {
 export async function startMirror() {
   if (state.running) return;
   if (state.starting) return state.starting;
-  state.starting = startMirrorInner();
+  state.starting = startMirrorInner().finally(() => { state.starting = null; });
   return state.starting;
 }
+/** Turn the camera off: stops every track (the browser's camera light goes out), the extra cameras, detection and
+ *  drawing. The models stay loaded, so Start camera is quick again. Other views hear 'camera-off' on window. */
+export function stopMirror() {
+  if (!state.running && !state.starting) return;
+  state.cancel = true; state.running = false; state.gen = (state.gen || 0) + 1;
+  try { if (state.recording) toggleRecording(); } catch (e) { console.error(e); }
+  const video = $('#cam'); try { video.srcObject?.getTracks().forEach((t) => t.stop()); } catch { /* already stopped */ }
+  video.pause?.(); video.srcObject = null;
+  try { [...multicam.cams].forEach((c) => removeCamera(c.id)); } catch (e) { console.error(e); }
+  extern.pose = false; state.lastRes = null;
+  const ov = $('#overlay'); ov?.getContext('2d')?.clearRect(0, 0, ov.width, ov.height);
+  document.body.classList.remove('cam-live');
+  $('#mirror-start').hidden = false;
+  const st = $('#mirror-status'); if (st) st.textContent = 'Camera off. Nothing is recorded or sent.';
+  window.dispatchEvent(new Event('camera-off'));
+}
+export const cameraOn = () => state.running;
 async function startMirrorInner() {
   const status = $('#mirror-status');
   try {
+    state.cancel = false;
+    if (!state.worker && !state.landmarkers.pose) { // first start only: a restart after Stop camera reuses the loaded models
     status.textContent = 'Loading models (local)…';
     poseModel = PERF[perfMode].pose; setMulticamModel(`pose_landmarker_${poseModel}.task`);
     // detection in a background worker (drawing never waits); fall back to the main thread if the worker cannot start
@@ -111,18 +130,20 @@ async function startMirrorInner() {
         PoseLandmarker.createFromOptions(fs, { baseOptions: base(`pose_landmarker_${poseModel}.task`), runningMode: 'VIDEO', numPoses: 1 }),
       ]);
     }
+    }
     status.textContent = 'Requesting camera…';
     const [w, h] = PERF[perfMode].res;
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 60 }, facingMode: 'user' }, audio: false });
+    if (state.cancel) { stream.getTracks().forEach((t) => t.stop()); status.textContent = 'Camera off.'; return; } // stopped while starting
     const video = $('#cam');
     video.srcObject = stream; await video.play();
-    state.running = true;
+    state.running = true; const gen = state.gen = (state.gen || 0) + 1;
     status.textContent = `Live · ${PERF[perfMode].label} · camera ${stream.getVideoTracks()[0].getSettings().frameRate?.toFixed?.(0) || '?'} fps · detection on the ${state.engine}`;
     $('#mirror-start').hidden = true;
     document.body.classList.add('cam-live');
     // detection runs once per new camera frame (requestVideoFrameCallback); drawing runs every display frame
-    if (video.requestVideoFrameCallback) { const onFrame = (now, meta) => { if (!state.running) return; processFrame(now, meta); video.requestVideoFrameCallback(onFrame); }; video.requestVideoFrameCallback(onFrame); state.rvfc = true; }
-    requestAnimationFrame(loop);
+    if (video.requestVideoFrameCallback) { const onFrame = (now, meta) => { if (!state.running || state.gen !== gen) return; processFrame(now, meta); video.requestVideoFrameCallback(onFrame); }; video.requestVideoFrameCallback(onFrame); state.rvfc = true; }
+    requestAnimationFrame(() => loop(gen));
   } catch (e) {
     status.textContent = `Could not start: ${e.message || e}`;
     console.error(e);
@@ -131,6 +152,8 @@ async function startMirrorInner() {
 
 export function initMirrorUI() {
   $('#mirror-start').addEventListener('click', startMirror);
+  $('#mirror-stop')?.addEventListener('click', stopMirror);
+  $('#cam-off-chip')?.addEventListener('click', () => { stopMirror(); window.dispatchEvent(new Event('cameras-off-all')); }); // every camera: main, extra, Hands-free
   const de = $('#det-engine'); if (de) { try { de.value = localStorage.getItem('detEngine') || 'worker'; } catch { /* default */ } de.onchange = () => { try { localStorage.setItem('detEngine', de.value); } catch { /* private window */ } const st = $('#mirror-status'); if (st && state.running) st.textContent = 'Engine change applies after reloading the page and starting the camera again.'; }; }
   const pm = $('#perf-mode'); if (pm) { pm.value = perfMode; pm.onchange = async () => { pm.disabled = true; await setPerfMode(pm.value); pm.disabled = false; const st = $('#mirror-status'); if (st && state.running) st.textContent = `Live · ${PERF[perfMode].label}`; }; }
   document.querySelectorAll('[data-layer]').forEach((el) => {
@@ -229,8 +252,8 @@ function finishFrame(res, ts, ms) {
 }
 
 // ------------------------------------------------------------------ display loop
-function loop() {
-  if (!state.running) return;
+function loop(gen = state.gen) {
+  if (!state.running || gen !== state.gen) return;
   const video = $('#cam');
   const canvas = $('#overlay');
   const now = performance.now();
@@ -245,7 +268,7 @@ function loop() {
     state.fps = rate(ST.det, now); $('#fps').textContent = `${rate(ST.det, now)} fps`; $('#fps').title = `camera ${rate(ST.cam, now)} fps · detection ${rate(ST.det, now)} fps · display ${rate(ST.disp, now)} fps · detection ${ST.detMs.toFixed(1)} ms/frame${ST.latency != null ? ` · latency ${ST.latency.toFixed(0)} ms` : ''} · camera frame interval ${m.toFixed(1)} ± ${sd.toFixed(1)} ms · result interval ${(() => { const r = ST.resIv || [], mm = r.reduce((x, y) => x + y, 0) / (r.length || 1); return `${mm.toFixed(1)} ± ${Math.sqrt(r.reduce((x, y) => x + (y - mm) ** 2, 0) / (r.length || 1)).toFixed(1)}`; })()} ms · ${ST.drop || 0} frames skipped (worker busy) · ${PERF[perfMode].label} · ${state.engine}${state.backend ? ` (measured: GPU ${state.backend.gpu_ms.toFixed(0)} ms vs CPU ${state.backend.cpu_ms.toFixed(0)} ms per frame)` : ''}`;
     const el = $('#perf-stats'); if (el) el.textContent = $('#fps').title; }
   if (now - state.uiT > 140) { state.uiT = now; updatePanels(now / 1000); }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(() => loop(gen));
 }
 
 // neutral calibration: offsets measured while standing still in the neutral position (arms by the sides, elbows and

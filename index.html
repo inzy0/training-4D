@@ -56,6 +56,7 @@
     <button role="tab" data-mode="about" aria-selected="false">About</button>
   </nav>
   <div class="chips">
+    <button class="chip cam-off-chip" id="cam-off-chip" title="Turn the camera off (every tab that uses it)">■ Camera off</button>
     <button class="chip sq-btn" id="sq-open" title="Search the whole site (Ctrl+K)">🔍 Search <kbd>Ctrl K</kbd></button>
     <button class="chip mp-btn" id="an-open" title="Draw on the page: pencil, highlighter, laser pointer, pins (Alt+D)">✏ Draw</button>
     <button class="chip mp-btn" id="mp-open" title="Mini video player (YouTube)">▶ Player</button>
@@ -83,6 +84,7 @@
       <div id="ar-align-out" class="ar-align" hidden></div>
       <div id="ar-cue" class="ar-cue" hidden></div>
       <div id="lens" class="lens" hidden><canvas id="lens-gl"></canvas><canvas id="lens-hud"></canvas></div>
+      <button id="mirror-stop" class="cam-stop-btn" title="Turn the camera off">■ Stop camera</button>
       <div class="stage-cta">
         <button id="mirror-start" class="primary">Start camera</button>
         <label class="fine perf-pick">Mode <select id="perf-mode"><option value="accuracy">Max accuracy (heavy model, every frame)</option><option value="balanced">Balanced (full model, face every 2nd frame)</option><option value="speed">Max speed (lite model, staggered)</option><option value="eco">Low-power PC (lite model, 640×360)</option></select></label>
@@ -198,6 +200,7 @@
     <section class="card">
       <h2>Setup</h2>
       <p class="btnrow"><button id="lab-cam" class="primary small">Start camera</button>
+        <button id="lab-cam-stop" class="ghost-btn cam-stop-inline" title="Turn the camera off">■ Stop camera</button>
         <button id="lab-calib" class="ghost-btn">Calibrate stance</button>
         <button id="lab-demo" class="ghost-btn">Demo motion</button>
         <button id="lab-selftest-btn" class="ghost-btn">Self-test</button></p>

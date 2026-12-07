@@ -317,6 +317,7 @@ async function start() {
     alert(`Hands-free needs camera access in this browser.\n\n${e?.message || e}\n\nNothing leaves your device — tracking runs on-device in WebAssembly.`);
   } finally { booting = false; }
 }
+window.addEventListener('cameras-off-all', () => { if (S.on || stream) stop(); });
 function stop() {
   S.on = false; cancelAnimationFrame(raf); raf = 0;
   if (I.dragging) { fire('pointerup', I.cx, I.cy, 0); I.dragging = false; }
@@ -327,7 +328,11 @@ function stop() {
   setChip('off');
 }
 function setChip(state) {
+  document.body.classList.toggle('gx-cam', state === 'on'); // shows the header 'Camera off' chip
   const b = $('#gx-open'); if (!b) return;
+  let off = $('#gx-off');
+  if (!off) { off = document.createElement('button'); off.id = 'gx-off'; off.className = 'chip mp-btn gx-off'; off.title = 'Turn Hands-free off (stops its camera)'; off.textContent = '■ Off'; off.onclick = () => stop(); b.after(off); }
+  off.hidden = state !== 'on';
   b.classList.toggle('active', state === 'on');
   b.innerHTML = `✋ Hands-free${state === 'on' ? ' <span class="gx-live">● live</span>' : state === 'starting' ? ' …' : ''}`;
 }

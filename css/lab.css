@@ -1728,3 +1728,13 @@ blockquote.q footer { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .rom-tag3d { position: absolute; z-index: 5; pointer-events: none; background: rgba(5, 12, 24, .85); border-left: 4px solid #fff; border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #fff; white-space: nowrap; }
 .rom-tag3d small { color: #bcd; }
 @media (min-width: 1500px) { .rom-moves td:nth-child(2) { min-width: 9em; } }
+
+/* camera off controls: shown only while the camera is live (body.cam-live) */
+.cam-off-chip, .cam-stop-btn, .cam-stop-inline { display: none; }
+.cam-live .cam-off-chip, .gx-cam .cam-off-chip { display: inline-flex; border-color: rgba(255, 107, 129, .6); color: #ffd0d8; }
+.cam-live .cam-stop-inline { display: inline-block; border-color: rgba(255, 107, 129, .6); color: #ffd0d8; }
+.cam-live #lab-cam { display: none; }
+.cam-live .cam-stop-btn { display: inline-block; position: absolute; top: 10px; right: 10px; z-index: 6; background: rgba(5, 12, 24, .8); color: #ffd0d8; border: 1px solid rgba(255, 107, 129, .7); border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.cam-stop-btn:hover, .cam-off-chip:hover, .cam-stop-inline:hover { background: rgba(255, 107, 129, .2); }
+.gx-off { margin-left: 4px; border-color: rgba(255, 107, 129, .6) !important; color: #ffd0d8 !important; }
+.gx-off[hidden] { display: none !important; }
