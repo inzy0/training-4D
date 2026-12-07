@@ -12,7 +12,7 @@
 // The animation is schematic: start and end angles follow the workbook's 'Joint angles & range' text; the rig has
 // no scapula, finger, subtalar or segmental-spine joints, so those movements are shown as positions with roles.
 import * as THREE from 'three';
-import { labState, labHooks } from './motion_lab.js';
+import { labState, labHooks, onLabPose } from './motion_lab.js';
 import { poseMatrices, posedPoint, LUMBOPELVIC_ALPHA } from './rig.js';
 import { GROUPS as BIO_GROUPS } from './biomech.js';
 import { initExtras, applyExtras, clearExtras, buildSkin, applySkin } from './rig_extras.js';
@@ -167,6 +167,13 @@ let L, H, bed = null, bar = null, samples = null;
 
 export async function initStudio() {
   L = labState(); H = labHooks();
+  // built once, off the frame (it takes a moment); until then muscles move rigidly with their segment
+  let skinState = 0;
+  onLabPose((M) => {
+    if (!ST.skin || !L.rig) return;
+    if (skinState === 2) { applySkin(M); return; }
+    if (skinState === 0) { skinState = 1; setTimeout(() => { try { buildSkin(L); skinState = 2; if (L.M) applySkin(L.M); } catch (e) { console.error('soft-tissue blending', e); } }, 50); }
+  });
   try { ST.tb = await fetch('/training-4D/rt/training_system/bundle.json').then((x) => (x.ok ? x.json() : null)); } catch { ST.tb = null; }
   const am = ST.tb ? tbl('Anatomy_Map') : [];
   ST.moves = MOVES.map(([name, pos, side, act, A, B, note]) => ({ name, pos, side, act, A, B, note, am: am.find((x) => x['Base movement'] === name) }));
@@ -357,8 +364,7 @@ function step(t) {
   const M = posed(p, ST.pos);
   if (!ST.ref) { const MA = posed(Object.fromEntries([...keys].map((k) => [k, m.A[k] ?? base[k] ?? 0])), ST.pos); const r_ = place(MA, ST.pos); ST.ref = { x: r_.cx, z: r_.cz }; }
   place(M, ST.pos, ST.ref);
-  L.M = M; H.applyMatrices();
-  if (ST.skin) applySkin(M);
+  L.M = M; H.applyMatrices(); // soft-tissue blending runs in the pose hook (initStudio)
   const dir = u > lastU ? 'AB' : u < lastU ? 'BA' : null; lastU = u;
   const ph = $('#ms-phase');
   if (ph && dir) {

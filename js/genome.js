@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { autoCentre } from './view_controls.js';
+import { humanBuild, catalogue, geneAll } from './genome_all.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -32,7 +33,7 @@ const G = { d: null, playing: true, speed: 1, t: 0, stage: 'cell', level: 'basic
 export async function startGenome() {
   const host = $('#gn-body'); if (!host || host.dataset.ok) return; host.dataset.ok = '1';
   host.innerHTML = `
-    <div class="gn-bar"><input id="gn-q" type="search" placeholder="Any human gene (e.g. HBB, ACTN3, CFTR, TP53, BRCA1, INS, COL1A1, MSTN, APOE, DMD)" value="HBB"><div id="gn-sugg" class="gn-sugg"></div>
+    <div class="gn-bar"><input id="gn-q" type="search" placeholder="Any of the 65,765 human genes: protein, RNA or pseudogene (e.g. HBB, TP53, XIST, MIR21, TRNAA-AGC, RNA5S1)" value="HBB"><div id="gn-sugg" class="gn-sugg"></div>
       <label class="fine">Level <select id="gn-level"><option value="basic">Basic</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
       <button class="primary small" id="gn-journey">▶ Journey: follow this gene</button><span class="fine" id="gn-status"></span></div>
     <div id="gn-head"></div>
@@ -48,9 +49,12 @@ export async function startGenome() {
       <section class="card"><div class="card-h"><h2>What if a base changes?</h2></div><div id="gn-mut"></div></section>
       <section class="card"><div class="card-h"><h2>What it does, where, and which conditions</h2></div><div id="gn-info"></div></section>
       <section class="card"><div class="card-h"><h2>Chemistry and the genetic code</h2></div><div id="gn-chem"></div></section>
-    </div>`;
+    </div>
+    <section class="card"><div class="card-h"><h2>Everything recorded about this gene</h2><small>what it is · what it needs · the chemistry it runs · where · when · what goes wrong</small></div><div id="gn-all"></div></section>
+    <section class="card"><div class="card-h"><h2>🧬 From DNA to a working human</h2><small>every gene · the processes that build and run a body · the materials it needs</small></div><div id="gn-human"></div></section>
+    <section class="card"><div class="card-h"><h2>📚 Every human gene</h2><small>65,765 genes · filter and open any one</small></div><div id="gn-cat"></div></section>`;
   let tm = null;
-  $('#gn-q').oninput = () => { clearTimeout(tm); tm = setTimeout(async () => { const r = await (await fetch(`/api/gene/search?q=${encodeURIComponent($('#gn-q').value)}`)).json(); $('#gn-sugg').innerHTML = r.map((x) => `<button data-g="${esc(x.symbol)}">${esc(x.symbol)} <small>${esc((x.description || '').slice(0, 50))} · ${x.aa} aa</small></button>`).join(''); $('#gn-sugg').querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { $('#gn-sugg').innerHTML = ''; openGene(b.dataset.g); })); }, 200); };
+  $('#gn-q').oninput = () => { clearTimeout(tm); tm = setTimeout(async () => { const r = await (await fetch(`/api/gene/search?q=${encodeURIComponent($('#gn-q').value)}`)).json(); $('#gn-sugg').innerHTML = r.map((x) => `<button data-g="${esc(x.symbol)}">${esc(x.symbol)} <small>${esc((x.description || '').slice(0, 50))}${x.type && x.type !== 'protein-coding' ? ` · ${esc(x.type)}` : ''}${x.aa > 0 ? ` · ${x.aa} aa` : ''}${x.placed === false ? ' · no exact position' : ''}</small></button>`).join(''); $('#gn-sugg').querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { $('#gn-sugg').innerHTML = ''; openGene(b.dataset.g); })); }, 200); };
   $('#gn-q').onkeydown = (e) => { if (e.key === 'Enter') { $('#gn-sugg').innerHTML = ''; openGene($('#gn-q').value); } };
   $('#gn-level').onchange = (e) => { G.level = e.target.value; if (G.lastInfo) explain(G.lastInfo); };
   host.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { stopJourney(); go(b.dataset.st); }));
@@ -60,6 +64,7 @@ export async function startGenome() {
   $('#gn-journey').onclick = () => (G.journey ? stopJourney() : journey());
   G.concepts = await fetch('/training-4D/rt/genome/concepts.json').then((r) => r.json()).then((j) => j.concepts).catch(() => ({}));
   initThree(); chem();
+  humanBuild($('#gn-human'), openGene); catalogue($('#gn-cat'), openGene);
   if (!G.pending) load('HBB');
 }
 
@@ -71,13 +76,18 @@ async function load(sym) {
   const d = await (await fetch(`/api/gene/model?s=${encodeURIComponent(sym)}`)).json();
   if (G.req !== sym) return;
   if (d.error) { $('#gn-status').textContent = d.error; return; }
+  if (d.catalogue_only) {
+    const A = d.all || {}; $('#gn-status').textContent = '';
+    $('#gn-head').innerHTML = `<h2 class="cl-h">${esc(d.symbol)} <small>${esc(A.name || '')}</small></h2><p class="fine">Known gene without an exact position on the GRCh38 primary assembly${A.map ? ` (band ${esc(A.map)})` : ''}: its record is shown below; there is no DNA sequence to follow.</p>`;
+    $('#gn-all').innerHTML = geneAll(A); $('#gn-all').scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+  }
   G.d = d; G.scrub = null; G.t = 0; G.mutPos = null;
   window.__noteCtx = { hash: 'genome', id: d.symbol, label: `${d.symbol} gene` };
   const I = d.info || {};
   $('#gn-status').textContent = ''; $('#gn-q').value = d.symbol;
   $('#gn-head').innerHTML = `<h2 class="cl-h">${esc(d.symbol)} <small>${esc(I.description || '')}</small></h2>
-    <p class="fine">chr${esc(d.chrom.replace('chr', ''))}:${(d.start + 1).toLocaleString()}-${d.end.toLocaleString()} (${d.strand} strand, hg38) · ${esc(d.transcript)} · ${d.n_exons} exons · gene ${d.gene_len.toLocaleString()} bp → mRNA ${d.mrna_len.toLocaleString()} nt → coding ${d.cds_len.toLocaleString()} nt → protein ${d.protein.length.toLocaleString()} aa${I.uniprot ? ` · UniProt ${esc(I.uniprot)}` : ''}${d.context?.n_pubmed ? ` · ${d.context.n_pubmed.toLocaleString()} PubMed papers` : ''}</p>`;
-  layout(d); seqView(d); mutPanel(d); info(d);
+    <p class="fine">${d.coding === false ? `<b class="gn-rna">${esc((d.all?.biotype || d.all?.type || 'RNA gene').replace(/_/g, ' '))}: its product is RNA, not protein</b> · ` : ''}chr${esc(d.chrom.replace('chr', ''))}:${(d.start + 1).toLocaleString()}-${d.end.toLocaleString()} (${d.strand} strand, hg38) · ${esc(d.transcript)} · ${d.n_exons} exons · gene ${d.gene_len.toLocaleString()} bp → ${d.coding === false ? 'RNA' : 'mRNA'} ${d.mrna_len.toLocaleString()} nt${d.coding === false ? '' : ` → coding ${d.cds_len.toLocaleString()} nt → protein ${d.protein.length.toLocaleString()} aa`}${I.uniprot ? ` · UniProt ${esc(I.uniprot)}` : ''}${d.context?.n_pubmed ? ` · ${d.context.n_pubmed.toLocaleString()} PubMed papers` : ''}</p>`;
+  layout(d); seqView(d); mutPanel(d); info(d); $('#gn-all').innerHTML = geneAll(d.all);
   explain({ concept: 'gene', title: `${d.symbol}: the gene`, facts: geneFacts(d) });
   go(G.stage);
 }
@@ -100,10 +110,11 @@ function geneFacts(d) {
   const c = d.context || {}, I = d.info || {}, sz = c.chrom_sizes?.[d.chrom];
   const f = [`Lives on chromosome ${d.chrom.replace('chr', '')} at ${mb(d.start)} Mb${sz ? ` (${((100 * d.start) / sz).toFixed(1)}% along its ${mb(sz)} Mb)` : ''}, read from the ${d.strand === '+' ? 'forward' : 'reverse'} strand.`,
     `${d.gene_len.toLocaleString()} bp of DNA in ${d.n_exons} exons; ${(d.gene_len - d.mrna_len).toLocaleString()} bp of introns are spliced out, leaving ${d.mrna_len.toLocaleString()} nt of mRNA (GC ${d.gc}%).`,
-    `${d.cds_len.toLocaleString()} coding nucleotides = ${d.protein.length.toLocaleString()} codons → a ${d.protein.length.toLocaleString()}-amino-acid protein.`];
+    d.coding === false ? `No coding sequence: the ${d.mrna_len.toLocaleString()}-nt RNA itself is the working product (${(d.all?.biotype || d.all?.type || 'RNA').replace(/_/g, ' ')}).` : `${d.cds_len.toLocaleString()} coding nucleotides = ${d.protein.length.toLocaleString()} codons → a ${d.protein.length.toLocaleString()}-amino-acid protein.`];
+  if (d.all?.name) f.unshift(`Official name: ${d.all.name}.`);
   if (I.summary) f.push(`RefSeq summary: “${I.summary}”`);
   if (I.uniprot_function) f.push(`UniProt function: “${I.uniprot_function.replace(/\{[^}]+\}/g, '').slice(0, 600)}”`);
-  const dst = destination(d); f.push(`Where the protein works: ${dst.label} (${dst.src}).`);
+  if (d.coding !== false) { const dst = destination(d); f.push(`Where the protein works: ${dst.label} (${dst.src}).`); }
   if (I.blood_ms) f.push(`Measured in blood plasma by mass spectrometry at about ${Number(I.blood_ms).toExponential(2)} pg/L (HPA).`);
   if (d.info?.tissues?.length) f.push(`Most RNA in: ${d.info.tissues.slice(0, 5).map((t) => `${t.tissue} (${t.ntpm} nTPM)`).join(', ')} (HPA).`);
   if (c.ccre?.length) f.push(`${c.ccre.length} ENCODE candidate regulatory elements lie within 50 kb (${Object.entries(c.ccre.reduce((o, x) => ((o[x.label] = (o[x.label] || 0) + 1), o), {})).map(([k, v]) => `${v} ${k}`).join(', ')}).`);
@@ -137,6 +148,11 @@ function layout(d) {
     <p class="fine">Line = introns (spliced out) · blue = exons (kept in the mRNA) · green = coding part · the remaining exon ends are the 5′ and 3′ untranslated regions.</p>`;
 }
 function seqView(d) {
+  if (d.coding === false) {
+    const r = d.mrna.replace(/T/g, 'U');
+    $('#gn-seq').innerHTML = `<p class="fine"><b>The RNA this gene makes</b> (${r.length.toLocaleString()} nt, 5′→3′; U replaces T). It is not translated, so there are no codons.</p><p class="gn-mono small">${[...r.slice(0, 600)].map((b) => `<i style="color:${BASE_COL[b] || '#aaa'}">${b}</i>`).join('').replace(/((?:<i[^>]*>.<\/i>){60})/g, '$1<br>')}${r.length > 600 ? ' …' : ''}</p>`;
+    return;
+  }
   const cs = d.cds_seq, p = d.protein, n = Math.min(60, Math.floor(cs.length / 3));
   $('#gn-seq').innerHTML = `<p class="fine"><b>First ${n} codons</b> (DNA → mRNA → amino acid). Click one to change it.</p>
     <div class="gn-codons">${Array.from({ length: n }, (_, i) => cs.slice(3 * i, 3 * i + 3)).map((c, i) => `<span class="gn-codon" data-i="${i}"><b>${[...c].map((b) => `<i style="color:${BASE_COL[b]}">${b}</i>`).join('')}</b><small>${c.replace(/T/g, 'U')}</small><em style="color:${AA_COL(p[i] || '*')}">${p[i] || '*'}</em></span>`).join('')}</div>
@@ -144,6 +160,7 @@ function seqView(d) {
   $('#gn-seq').querySelectorAll('[data-i]').forEach((s) => (s.onclick = () => { $('#gn-mpos').value = +s.dataset.i + 1; mutate(); }));
 }
 function mutPanel(d) {
+  if (d.coding === false) { $('#gn-mut').innerHTML = `<p class="fine">${esc(d.symbol)} makes RNA, not protein, so a base change acts on the RNA itself (its shape, pairing or processing), not on an amino acid. ClinVar records listed by protein change do not apply here.</p>`; return; }
   const v = d.variants, by = {}; v.forEach((x) => { const k = SIG_COL(x.sig); by[k] = (by[k] || 0) + 1; });
   const L = d.protein.length, W = 800;
   $('#gn-mut').innerHTML = `<div class="gn-row"><label class="fine">Codon <input id="gn-mpos" type="number" min="1" max="${L}" value="${d.symbol === 'HBB' ? 7 : 1}" style="width:80px"></label>
@@ -222,6 +239,11 @@ function go(stage) {
   G.stage = stage; clearRoot(); root.rotation.set(0, 0, 0); G.scrub = null; $('#gn-readout').textContent = '';
   document.querySelectorAll('.gn-st').forEach((b) => b.classList.toggle('on', b.dataset.st === stage));
   const d = G.d; if (!d) return;
+  if (d.coding === false && ['tl', 'prot', 'dest'].includes(stage)) {
+    SCENES.export(d);
+    narr(`<b>${esc(d.symbol)} stops at the RNA.</b> This is a ${esc((d.all?.biotype || d.all?.type || 'non-coding').replace(/_/g, ' '))} gene: the ${d.mrna_len.toLocaleString()}-nt RNA does its job itself, so there is no translation, folded protein or protein destination to show.`);
+    return;
+  }
   (SCENES[stage] || SCENES.cell)(d);
 }
 
@@ -247,10 +269,12 @@ const SCENES = {
     const mito = root.children.find((o) => o.userData.info?.concept === 'mito');
     const where = { out: [62, 0, 0], membrane: [0, 59, 0], mito: mito ? mito.position.toArray() : [30, 30, 0], nucleus: nuc.position.toArray(), golgi: golgi.position.toArray(), cytosol: [20, 25, 10] }[dst.key];
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0.5 })); beacon.position.fromArray(where); tag(beacon, 'folding', `Where ${d.symbol} protein works`, [`${dst.label} (${dst.src}).`], '<p class="btnrow"><a href="#" data-goto="dest" class="ghost-btn">Watch it get there →</a></p>'); root.add(beacon);
-    const bl = label(`${d.symbol} protein works here`, '#ffffff', 26); bl.position.fromArray(where).add(new THREE.Vector3(0, 7, 0)); root.add(bl);
+    if (d.coding === false) { beacon.visible = false; }
+    const bl = label(d.coding === false ? `${d.symbol}: an RNA gene` : `${d.symbol} protein works here`, '#ffffff', 26); bl.position.fromArray(where).add(new THREE.Vector3(0, 7, 0)); root.add(bl);
     flyTo(new THREE.Vector3(0, 30, 150), new THREE.Vector3(0, 0, 0));
     G.tick = (dt, s, now) => { beacon.material.opacity = 0.35 + 0.3 * Math.sin(now / 300); beacon.scale.setScalar(1 + 0.2 * Math.sin(now / 300)); root.rotation.y += dt * 0.03 * G.speed; };
-    narr(`<b>Level 1 · the cell.</b> Every cell carries the same genome; ${esc(d.symbol)} is used where it is needed. Its protein works: <b>${esc(dst.label)}</b>. Click the nucleus, ER, ribosomes, Golgi, mitochondria, vesicles or the white beacon.`);
+    narr(d.coding === false ? `<b>Level 1 · the cell.</b> Every cell carries the same genome; ${esc(d.symbol)} is an RNA gene: it is copied into RNA in the nucleus and that RNA is the working product (no protein is made). Click the nucleus and its parts.`
+      : `<b>Level 1 · the cell.</b> Every cell carries the same genome; ${esc(d.symbol)} is used where it is needed. Its protein works: <b>${esc(dst.label)}</b>. Click the nucleus, ER, ribosomes, Golgi, mitochondria, vesicles or the white beacon.`);
     return { nuc, golgi };
   },
   nucleus(d) {
@@ -296,7 +320,7 @@ const SCENES = {
     narr(`<b>Level 4 · the gene neighbourhood</b> (1.1 Mb around ${esc(d.symbol)}). Real neighbouring genes (click to follow one) and ${(c.ccre || []).length} ENCODE regulatory elements: switches that help decide when and where the gene is read.`);
   },
   helix(d) {
-    const cdsStart = d.dna_cds ?? d.cds[0][0], seq = d.dna.slice(cdsStart, cdsStart + 36), comp = { A: 'T', T: 'A', G: 'C', C: 'G', N: 'N' };
+    const cdsStart = d.dna_cds ?? (d.cds.length ? d.cds[0][0] : 0), seq = d.dna.slice(cdsStart, cdsStart + 36), comp = { A: 'T', T: 'A', G: 'C', C: 'G', N: 'N' };
     const g = new THREE.Group(); root.add(g); const rise = 3.4, R0 = 10, n = seq.length, P1 = [], P2 = [];
     for (let i = 0; i < n; i++) {
       const a = (i / 10.5) * Math.PI * 2, y = (i - n / 2) * rise;
@@ -308,7 +332,7 @@ const SCENES = {
         const L = pa.distanceTo(mid), slab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, L), mat(BASE_COL[b], { emissive: BASE_COL[b], emissiveIntensity: 0.15 }));
         slab.position.copy(pa.clone().lerp(mid, 0.5)); slab.lookAt(mid);
         tag(slab, 'basepair', `${b === seq[i] ? 'Coding' : 'Template'} strand base ${b} (position ${i + 1} from the start codon)`,
-          [`Base pair ${seq[i]}-${comp[seq[i]]}: ${'GC'.includes(seq[i]) ? '3' : '2'} hydrogen bonds.`, `Codon ${cod + 1} = ${codon} → ${d.aa_names[aa]} (${aa}); this is base ${(i % 3) + 1} of the codon.`, cv.length ? `ClinVar at amino acid ${cod + 1}: ${cv.slice(0, 4).map((v) => `${v.name.split(' ').pop()} ${v.sig}`).join('; ')}.` : 'No ClinVar protein record at this codon.'],
+          [`Base pair ${seq[i]}-${comp[seq[i]]}: ${'GC'.includes(seq[i]) ? '3' : '2'} hydrogen bonds.`, d.coding === false ? 'RNA gene: no codons.' : `Codon ${cod + 1} = ${codon} → ${d.aa_names[aa]} (${aa}); this is base ${(i % 3) + 1} of the codon.`, cv.length ? `ClinVar at amino acid ${cod + 1}: ${cv.slice(0, 4).map((v) => `${v.name.split(' ').pop()} ${v.sig}`).join('; ')}.` : 'No ClinVar protein record at this codon.'],
           codonBtn(cod + 1, `Try changing codon ${cod + 1} →`));
         g.add(slab);
       }

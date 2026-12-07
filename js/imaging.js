@@ -19,6 +19,8 @@ const BENCH3D = {
   synapsemnist3d: { r3d: [0.820, 0.745], acs: [0.705, 0.722] },
 };
 export async function startImaging() {
+  { const h = document.querySelector('#scan-viewer-host'); // DICOM / NIfTI viewer: the user's files stay in this tab (js/scan_viewer.js)
+    if (h && !h.dataset.ok) { h.dataset.ok = '1'; import('./scan_viewer.js').then((m) => { h.innerHTML = m.scanViewerHtml(); m.bindScanViewer(h); }); } }
   const host = $('#img-cards');
   try { M = await (await fetch('/training-4D/rt/imaging/metrics.json', { cache: 'no-store' })).json(); } catch { M = null; }
   if (!M || !Object.keys(M).length) { host.innerHTML = '<p class="muted">No trained models yet. Training runs in the background (tools/imaging_train.py); reload this tab when it finishes.</p>'; return; }

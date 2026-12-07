@@ -24,43 +24,21 @@ function tree(D) {
     <div id="life-trees"><p class="fine muted">Loading the trees…</p></div></section>`;
 }
 
-// --- original schematic scenes for the 4D development player (drawn here, not copied from anywhere) ---
-const C = { ecto: '#bb9af7', meso: '#7dcfff', endo: '#e0af68', cell: '#9ece6a', zona: 'rgba(255,255,255,.25)', ink: '#cfe3ff' };
-const circ = (cx, cy, r, f, cls = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" class="${cls}"/>`;
-function ring(cx, cy, r, rr, n, f, cls = '') { let o = ''; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; o += circ(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rr, f, cls); } return o; }
-const SCENES = [
-  () => circ(200, 130, 46, C.cell, 'pulse') + circ(200, 130, 16, 'rgba(0,0,0,.35)'),                                   // zygote
-  () => `<circle cx="200" cy="130" r="74" fill="none" stroke="${C.zona}" stroke-width="2"/>` + ring(200, 130, 30, 26, 4, C.cell, 'div'), // cleavage
-  () => `<circle cx="200" cy="130" r="74" fill="none" stroke="${C.zona}" stroke-width="2"/>` + ring(200, 130, 36, 13, 10, C.cell) + ring(200, 130, 14, 13, 3, C.cell), // morula
-  () => `<circle cx="200" cy="130" r="74" fill="none" stroke="${C.zona}" stroke-width="2"/>` + ring(200, 130, 60, 9, 18, C.cell) + `<circle cx="200" cy="140" r="46" fill="rgba(125,207,255,.12)"/>` + `<ellipse cx="170" cy="100" rx="26" ry="18" fill="${C.ecto}"/><text x="128" y="96" class="sc-t">inner cell mass</text>`, // blastocyst
-  () => `<rect x="20" y="150" width="360" height="90" rx="8" fill="rgba(224,175,104,.18)"/><text x="30" y="175" class="sc-t">uterine wall</text>` + ring(210, 150, 44, 8, 14, C.cell) + `<ellipse cx="200" cy="140" rx="22" ry="15" fill="${C.ecto}"/>`, // implantation
-  () => `<ellipse cx="200" cy="108" rx="120" ry="22" fill="${C.ecto}"/><text x="150" y="112" class="sc-t">epiblast</text><ellipse cx="200" cy="150" rx="120" ry="22" fill="${C.endo}"/><text x="146" y="155" class="sc-t">hypoblast</text>`, // bilaminar
-  () => `<ellipse cx="200" cy="100" rx="130" ry="20" fill="${C.ecto}"/><ellipse cx="200" cy="135" rx="130" ry="18" fill="${C.meso}" class="fade"/><ellipse cx="200" cy="168" rx="130" ry="20" fill="${C.endo}"/><path d="M200 86 L200 182" stroke="#fff" stroke-dasharray="4 4"/><text x="206" y="80" class="sc-t">primitive streak</text>`, // gastrulation
-  () => [['ectoderm', C.ecto, 92], ['mesoderm', C.meso, 130], ['endoderm', C.endo, 168]].map(([n, c, y]) => `<rect x="70" y="${y - 16}" width="260" height="30" rx="6" fill="${c}"/><text x="186" y="${y + 4}" class="sc-t" fill="#0b1220">${n}</text>`).join(''), // germ layers
-  () => `<path d="M90 160 Q110 90 150 100 L200 110 L250 100 Q290 90 310 160" fill="none" stroke="${C.ecto}" stroke-width="10"/><ellipse cx="200" cy="150" rx="26" ry="22" fill="${C.ecto}" class="pulse"/><text x="150" y="200" class="sc-t">neural tube</text>`, // neurulation
-  () => `<path d="M160 70 Q250 70 255 140 Q255 210 175 205 Q210 160 170 120 Q150 95 160 70Z" fill="${C.cell}" class="fade"/><text x="150" y="235" class="sc-t">embryo (C-shape)</text>`, // organogenesis
-];
-const fetus = (scale) => `<g transform="translate(200 140) scale(${scale})"><path d="M-10 -55 Q35 -55 38 -15 Q40 25 5 45 Q-25 60 -40 35 Q-20 40 -18 10 Q-45 10 -40 -20 Q-35 -50 -10 -55Z" fill="${C.cell}"/><circle cx="12" cy="-38" r="16" fill="${C.cell}"/></g>`;
-function scene(i) {
-  const inner = i < SCENES.length ? SCENES[i]() : fetus(0.7 + (i - SCENES.length) * 0.13); // fetal silhouette grows with time
-  return `<svg viewBox="0 0 400 260" class="life-scene" role="img" aria-label="development stage">${inner}</svg>`;
+function embryo() {
+  return `<section class="card life-sec" id="life-embryo"><div class="card-h"><h2>🥚 Embryology, week by week</h2><small>one cell → a baby, basic to advanced</small></div>
+    <p class="fine">Step through development week by week (weeks 1–8 one at a time, then the fetal period in 4-week blocks), see which organs are forming, and read each stage at three levels: <b>Basic</b>, <b>In depth</b> and <b>Advanced</b> (cells, signals, genes). Follow each germ layer to the organs it makes, see every organ's own timeline, and watch how stem cells grow into the cells the body needs on demand. Drawings are schematic; every sentence is quoted from its source.</p>
+    <div id="life-embryo-body"><p class="fine muted">Loading embryology…</p></div></section>`;
 }
 
-function embryo(D) {
-  const phases = [...new Set(D.embryo.map((e) => e.phase))];
-  return `<section class="card life-sec" id="life-embryo"><div class="card-h"><h2>🥚 Embryology — 4D development</h2><small>one cell → a baby, across time</small></div>
-    <p class="fine">Press play to watch development advance through time (the “4D” axis), or drag the slider. The drawings are schematic; every caption is quoted from a StatPearls Embryology or OpenStax chapter.</p>
-    <div class="life-player"><div class="life-stage" id="life-scene">${scene(0)}</div>
-      <div class="life-vids" id="life-vids"></div>
-      <div class="life-imgs" id="life-imgs"></div>
-      <div class="life-stage-cap" id="life-cap"></div>
-      <div class="life-controls"><button class="ghost-btn" id="life-play">▶ Play</button>
-        <input type="range" id="life-slider" min="0" max="${D.embryo.length - 1}" value="0" step="1">
-        <span class="life-when" id="life-when"></span></div>
-      <div class="life-ticks">${D.embryo.map((e, i) => `<button class="life-tick" data-i="${i}" title="${esc(e.when)} · ${esc(e.title)}"></button>`).join('')}</div></div>
-    ${phases.map((ph) => `<h3>${esc(ph)} period</h3><ol class="life-timeline">${D.embryo.filter((e) => e.phase === ph).map((e) => `<li data-stage="${D.embryo.indexOf(e)}"><span class="life-when">${esc(e.when)}</span><div><b>${esc(e.title)}</b>${quoteHtml(e.quote)}</div></li>`).join('')}</ol>`).join('')}
-    <h3>The three germ layers</h3><p class="fine">At gastrulation the embryo forms three layers; everything in the body grows from one of them.</p>
-    <div class="ext-grid">${D.germ.map((g) => `<div class="ext-card" style="border-left:4px solid ${C[g.layer.toLowerCase()] || '#7dcfff'}"><b>${esc(g.layer)}</b>${quoteHtml(g.quote)}<p class="fine muted">Becomes</p>${quoteHtml(g.becomes)}</div>`).join('')}</div></section>`;
+function embryo4d() {
+  return `<section class="card life-sec" id="life-e4"><div class="card-h"><h2>🧬 Embryology 4D — day by day, layer by layer</h2><small>4D model · pyramid · limbs · defects · growth · film</small></div>
+    <p class="fine">Scrub a schematic 3D embryo through time from fertilisation to birth, follow each germ layer down the developmental pyramid, watch the limbs form, see when and how birth defects arise, and read the real growth numbers. Stage days and sizes come from published tables (CC BY 4.0); every sentence is quoted from its source; the 3D shapes are drawn in code. Education and research only.</p>
+    <div id="life-e4-body"><p class="fine muted">Loading Embryology 4D…</p></div></section>`;
+}
+
+function atlas() {
+  return `<section class="card life-sec" id="life-atlas"><div class="card-h"><h2>📚 Embryology atlas — week by week, organ by organ, stem cells</h2><small>basic → advanced, every line sourced</small></div>
+    <div id="life-atlas-body"><p class="fine muted">Loading the embryology atlas…</p></div></section>`;
 }
 
 function dna(D) {
@@ -80,7 +58,7 @@ function film(D, VID) {
     <p class="fine">Real microscopy and animation clips, each checked at Wikimedia Commons to be public domain or Creative Commons (CC BY / CC BY-SA). They play in your browser; click a clip to enlarge. Many show model organisms or cultured cells — standard teaching footage for a process, not a specific human pregnancy. Education and research only.</p>
     ${groups.map(([k, vids]) => `<h3>${esc(label[k] || k)}</h3><div class="life-vgrid">${vids.map((v) => `<figure class="life-vid">
       <video src="/training-4D/rt/life/vid/${esc(v.file)}" controls preload="metadata" loop muted playsinline></video>
-      <figcaption>${esc(v.description || v.title)}${v.author ? ' · ' + esc(v.author) : ''} · <a href="${esc(v.page)}" target="_blank" rel="noopener noreferrer">${esc(v.licence)} ↗</a></figcaption></figure>`).join('')}</div>`).join('')}</section>`;
+      <figcaption>${esc(v.description || v.title)}${v.author ? ' · ' + esc(v.author) : ''}${v.note ? ' · ' + esc(v.note) : ''} · <a href="${esc(v.page)}" target="_blank" rel="noopener noreferrer">${esc(v.licence)} ↗</a></figcaption></figure>`).join('')}</div>`).join('')}</section>`;
 }
 
 function heal(D) {
@@ -102,8 +80,8 @@ export async function startLife() {
   const hasFilm = Object.values(VID || {}).some((v) => v && v.length);
   host.innerHTML = `<div class="life-head"><h1>Life: from a molecule to a human</h1>
     <p class="fine">One connected picture, basic to advanced: the levels a body is built in, the family tree of its cells, how an embryo forms, and how one genome makes every kind of molecule. Sources read ${esc(D.checked)}. Every sentence is quoted — ${esc(D.sources.library)}; cell names ${esc(D.sources.cell_ontology)}. Education and research only, not medical advice.</p>
-    <nav class="life-nav">${[['life-levels', 'Levels'], ['life-tree', 'Cell tree'], ['life-embryo', 'Embryology 4D'], ...(hasFilm ? [['life-film', 'On film']] : []), ['life-dna', 'DNA → molecules'], ['life-heal', 'Healing']].map(([id, n]) => `<a href="#life/${id}">${n}</a>`).join('')}</nav></div>
-    ${levels(D)}${tree(D)}${embryo(D)}${film(D, VID)}${dna(D)}${heal(D)}`;
+    <nav class="life-nav">${[['life-levels', 'Levels'], ['life-tree', 'Cell tree'], ['life-embryo', 'Embryology week by week'], ['life-e4', 'Embryology 4D'], ['life-atlas', 'Embryology atlas'], ...(hasFilm ? [['life-film', 'On film']] : []), ['life-dna', 'DNA → molecules'], ['life-heal', 'Healing']].map(([id, n]) => `<a href="#life/${id}">${n}</a>`).join('')}</nav></div>
+    ${levels(D)}${tree(D)}${embryo()}${embryo4d()}${atlas()}${film(D, VID)}${dna(D)}${heal(D)}`;
 
   const ld = host.querySelector('#life-rung-detail');
   host.querySelectorAll('.life-rung').forEach((b) => (b.onclick = () => {
@@ -116,37 +94,10 @@ export async function startLife() {
   host.querySelector('.life-rung')?.click();
 
   import('./life_tree.js').then((m) => m.lifeTrees(host.querySelector('#life-trees')));
+  import('./embryo_atlas.js').then((m) => m.embryoAtlas(host.querySelector('#life-atlas-body'))).catch((e) => { host.querySelector('#life-atlas-body').innerHTML = `<p class="muted">Embryology atlas failed to load: ${esc(e.message)}</p>`; console.error(e); });
 
-  // 4D development player: scrub or autoplay through the 16 stages
-  const sceneEl = host.querySelector('#life-scene'), cap = host.querySelector('#life-cap');
-  const slider = host.querySelector('#life-slider'), whenEl = host.querySelector('#life-when'), playBtn = host.querySelector('#life-play');
-  let timer = null;
-  const imgsEl = host.querySelector('#life-imgs'), vidsEl = host.querySelector('#life-vids');
-  const render = (i) => {
-    sceneEl.innerHTML = scene(i); sceneEl.firstChild?.classList.add('enter');
-    const e = D.embryo[i];
-    whenEl.textContent = `${e.when} · ${e.phase}`;
-    cap.innerHTML = `<b>${esc(e.title)}</b>${quoteHtml(e.quote)}`;
-    const clips = VID[e.imgkey] || [];
-    vidsEl.innerHTML = clips.map((v) => `<figure class="life-vid sm"><video src="/training-4D/rt/life/vid/${esc(v.file)}" autoplay loop muted playsinline preload="metadata"></video>
-      <figcaption>${esc(v.title)} · <a href="${esc(v.page)}" target="_blank" rel="noopener noreferrer">${esc(v.licence)} ↗</a></figcaption></figure>`).join('');
-    const pics = IMG[e.imgkey] || [];
-    imgsEl.innerHTML = pics.map((m) => `<figure class="life-fig"><img loading="lazy" src="/training-4D/rt/life/img/${esc(m.file)}" alt="${esc(m.title)}">
-      <figcaption>${esc(m.title)}${m.author ? ' · ' + esc(m.author) : ''} · <a href="${esc(m.page)}" target="_blank" rel="noopener noreferrer">${esc(m.licence)} ↗</a></figcaption></figure>`).join('')
-      || '<p class="fine muted">Schematic above. (No openly-licensed photo found for this stage.)</p>';
-    slider.value = i;
-    host.querySelectorAll('.life-tick').forEach((t) => t.classList.toggle('on', +t.dataset.i === i));
-  };
-  const stop = () => { if (timer) { clearInterval(timer); timer = null; playBtn.textContent = '▶ Play'; } };
-  slider.oninput = () => { stop(); render(+slider.value); };
-  host.querySelectorAll('.life-tick').forEach((t) => (t.onclick = () => { stop(); render(+t.dataset.i); }));
-  playBtn.onclick = () => {
-    if (timer) return stop();
-    playBtn.textContent = '⏸ Pause'; if (+slider.value >= D.embryo.length - 1) render(0);
-    timer = setInterval(() => { const n = +slider.value + 1; if (n >= D.embryo.length) { render(D.embryo.length - 1); stop(); } else render(n); }, 1700);
-  };
-  host.querySelectorAll('.life-timeline li[data-stage]').forEach((li) => (li.onclick = () => { stop(); render(+li.dataset.stage); host.querySelector('.life-player').scrollIntoView({ behavior: 'smooth', block: 'center' }); }));
-  render(0);
+  import('./embryo4d.js').then((m) => m.embryo4d(host.querySelector('#life-e4-body'))).catch((e) => { host.querySelector('#life-e4-body').innerHTML = `<p class="muted">Embryology 4D failed to load: ${esc(e.message)}</p>`; console.error(e); });
+  import('./embryo.js').then((m) => m.embryology(host.querySelector('#life-embryo-body'), D, IMG, VID));
 
   if (location.hash.startsWith('#life/')) host.querySelector(`#${CSS.escape(location.hash.slice(6))}`)?.scrollIntoView();
 }

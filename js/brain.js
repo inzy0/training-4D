@@ -52,6 +52,10 @@ const CAT_COL = { Association: '#4cc9f0', Projection: '#ff8fab', Commissural: '#
 const B = { meshes: [], groups: new Map(), tracts: [], selTract: null, selRegion: null, explode: 0, clip: { x: 1, y: 1, z: 1 } };
 
 export async function startBrain() {
+  { // Brain atlas studio below the map: loads when scrolled into view (tools/brain_studio_build.py)
+    const h = document.querySelector('#br-studio');
+    if (h && !h.dataset.watch) { h.dataset.watch = '1'; const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); import('./brain_studio.js').then((m) => m.startStudio(h)); } }, { rootMargin: '200px' }); io.observe(h); }
+  }
   const status = $('#brain-status'), canvas = $('#brain-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.localClippingEnabled = true;

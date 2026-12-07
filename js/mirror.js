@@ -9,6 +9,7 @@ import {
   POSE_BONES, POSE_JOINTS, MUSCLE_ACTIONS, MODEL_ACCURACY, OPENSTAX_AP2E,
 } from './anatomy_maps.js';
 import { LandmarkSmoother, extrapolate, hingeFlexion, shoulderAngles, hipAngles, trunkPose, JointTrack, phaseOf } from './kinematics.js';
+import { mirrorRom, mirrorRomFeed, mirrorRomDraw } from './rom_panel.js';
 import { scanner, initScannerUI, setScannerEnabled, updateScanner } from './scanner.js';
 import { initMirrorAR, setMirrorAR } from './mirror_ar.js';
 import { multicam, fusePose, setMulticamModel } from './multicam.js';
@@ -143,6 +144,7 @@ export function initMirrorUI() {
   });
   initScannerUI();
   initMirrorAR();
+  mirrorRom(); // builds the ROM tracker panel (fed from render())
   document.body.classList.toggle('xray-tint', state.layers.tint);
   $('#rom-reset').addEventListener('click', () => state.joints.forEach((j) => j.resetRom()));
   $('#calib-btn')?.addEventListener('click', startCalibration);
@@ -287,6 +289,7 @@ function render(canvas, res, t) {
         else if (jd.kind === 'hinge') track(jd.id, jd.label, jd.zone, hingeFlexion(world[jd.p], world[jd.j], world[jd.n]), t, jd.action);
         else { const s = shoulderAngles(world, jd.side); track(jd.id, jd.label, jd.zone, s.elevation, t, s.plane, s.planeDeg); }
       }
+      if (!state.predicting) { try { mirrorRomFeed(world, raw, t); } catch (e) { console.error('ROM tracker', e); } } // every joint, every plane (js/rom_panel.js)
       if (!state.predicting) { // set-up check: trunk turn and lean relative to the camera (smoothed)
         const tp = trunkPose(world); const k = 0.15;
         state.trunk = state.trunk ? { yaw: state.trunk.yaw + k * (tp.yaw - state.trunk.yaw), roll: state.trunk.roll + k * (tp.roll - state.trunk.roll) } : tp;
@@ -308,6 +311,7 @@ function render(canvas, res, t) {
       if (state.layers.angles) tag(ctx, p.x, p.y - shoulderW * 0.14, `${Math.round(j.angle)}°`, shoulderW * 0.11, active);
     }
     if (state.layers.ghost && state.layers.body) drawGhost(ctx, extrapolate(sm, GHOST_S), POSE_BONES, raw);
+    try { mirrorRomDraw(ctx, sm, shoulderW); } catch (e) { console.error('ROM overlay', e); }
   }
 
   // ---- face / skull / brain

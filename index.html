@@ -138,6 +138,7 @@
       <div id="scan-conditions" class="conds"></div>
       <p class="fine">The lens shows one reference body (BodyParts3D) fitted to your tracked joints. It is not your anatomy and not imaging.</p>
     </section>
+    <section class="card" id="mirror-rom-card"><h2>ROM tracker · every joint, every plane</h2><p class="fine">Start the camera to feed the tracker.</p></section>
     <section class="card">
       <div class="card-h"><h2>Joint angles</h2>
         <span><button id="rom-reset" class="ghost-btn">Reset ROM</button> <button id="rec-btn" class="ghost-btn">Record angles</button> <small id="rec-count" class="muted"></small></span></div>
@@ -190,6 +191,7 @@
     </div>
   </section>
   <aside class="side">
+    <section class="card" id="lab-rom-card"><h2>ROM tracker · every joint, every plane</h2><p class="fine">Loading…</p></section>
     <section class="card bs-card" id="bs-card"><h2>Biomechanics Studio 4D</h2><p class="fine">Loading…</p></section>
     <section class="card ms-card" id="ms-card"><h2>Movement studio 4D</h2><p class="fine">Loading…</p></section>
     <section class="card" id="ex-card"></section>
@@ -344,6 +346,7 @@
     <section class="card"><h2>Selected</h2><div id="br-info" class="muted">Click a structure or a tract.</div></section>
     <section class="card"><p class="fine" id="br-source"></p></section>
   </aside>
+  <section class="card br-studio" id="br-studio"><p class="fine muted">The Brain atlas studio (real MRI beside the 3D, journeys, quiz, cortex to cells) loads when you scroll here.</p></section>
 </main>
 
 <!-- ============================================================ BODY SYSTEMS (molecular) -->
@@ -493,7 +496,8 @@
 <main id="mode-imaging" class="mode imaging" hidden>
   <section class="img-wrap">
     <div class="card diag-note"><h2>Imaging: research models on open datasets</h2>
-      <p>Models trained here on public, de-identified research datasets: X-ray, CT, MRA, MRI, ultrasound and OCT (MedMNIST v3, CC BY 4.0; IXI brain MRI, CC BY-SA 3.0, healthy volunteers). Each result is the real score on that dataset's held-out test split, next to the published benchmark. Images are small (64 px or 64³), so these are research and teaching models, not clinical tools. There is no upload: it does not read your own scans and does not diagnose.</p></div>
+      <p>Models trained here on public, de-identified research datasets: X-ray, CT, MRA, MRI, ultrasound and OCT (MedMNIST v3, CC BY 4.0; IXI brain MRI, CC BY-SA 3.0, healthy volunteers). Each result is the real score on that dataset's held-out test split, next to the published benchmark. Images are small (64 px or 64³), so these are research and teaching models, not clinical tools. The models never read your own scans and do not diagnose. The scan viewer below opens your own DICOM or NIfTI files for viewing only, inside this browser tab: nothing is uploaded, saved or analysed.</p></div>
+    <div id="scan-viewer-host"></div>
     <div id="img-cards" class="img-cards"><p class="muted">Loading…</p></div>
     <section class="card"><div id="img-detail"></div><div id="img-gallery" class="img-gallery"></div></section>
     <p class="fine attrib">Data: MedMNIST v3 (Yang et al., Scientific Data 2023; source datasets cited in data/research_library/reference/imaging/PROVENANCE.md), CC BY 4.0. IXI dataset, brain-development.org, CC BY-SA 3.0.</p>

@@ -141,6 +141,16 @@ export function clearExtras() {
 }
 
 // ---------------------------------------------------------------- soft-tissue blending across joints
+// Shoulder muscles that run from the trunk or the girdle: blended between the bones they attach to (standard anatomy,
+// grade U here), by distance to each bone's surface, so the origin stays on its bone while the arm moves.
+//  pectoralis major: sternum, costal cartilages (ribs segment) and medial clavicle (girdle) -> humerus
+//  pectoralis minor, serratus anterior, subclavius: ribs -> scapula / clavicle (girdle); they do not reach the humerus
+//  deltoid, teres major / minor, subscapularis, supraspinatus, infraspinatus, coracobrachialis: scapula / clavicle -> humerus
+const ATTACH = [
+  [/pectoralis major/, ['ribs', 'girdle', 'humerus']],
+  [/pectoralis minor|serratus anterior|subclavius/, ['ribs', 'girdle']],
+  [/deltoid|teres major|teres minor|subscapularis|supraspinatus|infraspinatus|coracobrachialis/, ['girdle', 'humerus']],
+];
 export function buildSkin(L) {
   initExtras(L);
   if (X.skin) return X.skin;
@@ -149,11 +159,41 @@ export function buildSkin(L) {
   const near = (k) => [k, segs.get(k)?.parent, ...below(k, 3)].filter((x, i, a) => x && segs.has(x) && a.indexOf(x) === i); // own segment, parent, and down the limb chain
   const axisDist = (p, s) => { const ab = s.end.clone().sub(s.pivot), L2 = ab.lengthSq(), t = L2 ? Math.max(0, Math.min(1, p.clone().sub(s.pivot).dot(ab) / L2)) : 0; return p.distanceTo(s.pivot.clone().addScaledVector(ab, t)); };
   const list = []; let verts = 0;
+  // bone-surface points of each segment (rest pose), for muscles blended by their real attachments
+  const boneCache = new Map();
+  const bonePts = (k) => {
+    if (boneCache.has(k)) return boneCache.get(k);
+    const P = []; (L.groups.get(k)?.children || []).forEach((bm) => { if (bm.userData.part?.layer !== 'skeleton') return; const pa = bm.geometry.attributes.position, st = Math.max(1, Math.floor(pa.count / 400)); for (let i = 0; i < pa.count; i += st) P.push(V(pa.getX(i), pa.getY(i), pa.getZ(i))); });
+    boneCache.set(k, P); return P;
+  };
+  L.groups.forEach((g, key) => {
+    for (const m of g.children) {
+      const part = m.userData.part; if (!part || part.layer !== 'muscles') continue;
+      const att = ATTACH.find(([re]) => re.test(part.name)); if (!att) continue;
+      const side = /\bleft\b/.test(part.name) ? 'l' : /\bright\b/.test(part.name) ? 'r' : null; if (!side) continue;
+      const keys = att[1].map((s) => (s === 'ribs' ? 'ribs' : `${side}_${s}`)).filter((k) => segs.has(k)); if (keys.length < 2) continue;
+      const pa = m.geometry.attributes.position, n = pa.count, rest = Float32Array.from(pa.array);
+      const box = new THREE.Box3().setFromBufferAttribute(pa).expandByScalar(0.12);
+      const thin = (P, cap) => (P.length <= cap ? P : P.filter((_, i) => i % Math.ceil(P.length / cap) === 0));
+      const pts = keys.map((k) => thin(bonePts(k).filter((p) => box.containsPoint(p)), 600)); // ~1 cm spacing is enough for a weight
+      if (pts.some((P) => !P.length)) continue;
+      const i1 = new Uint8Array(n), i2 = new Uint8Array(n), w = new Float32Array(n), v = V();
+      for (let i = 0; i < n; i++) {
+        v.set(rest[3 * i], rest[3 * i + 1], rest[3 * i + 2]);
+        const ds = pts.map((P) => { let b = Infinity; for (const p of P) { const d = p.distanceToSquared(v); if (d < b) b = d; } return Math.sqrt(b); });
+        const ord = ds.map((d, j) => [d, j]).sort((a, b) => a[0] - b[0]), [d1, a] = ord[0], [d2, b] = ord[1];
+        // smooth (inverse-distance) weight: the fibres stretch evenly from origin to insertion instead of tearing near one end
+        i1[i] = a; i2[i] = b; w[i] = d1 + d2 > 1e-9 ? d2 / (d1 + d2) : 1;
+      }
+      list.push({ m, key, orig: m.geometry, geo: m.geometry.clone(), rest, i1, i2, w, cand: keys, attach: true }); verts += n;
+    }
+  });
+  const done = new Set(list.map((d) => d.m));
   L.groups.forEach((g, key) => {
     if (key.startsWith('v_') || key === 'head' || key === 'ribs') return;
     const cand = near(key).filter((k) => !k.startsWith('v_')).map((k) => segs.get(k)); if (cand.length < 2) return;
     for (const m of g.children) {
-      const part = m.userData.part; if (!part || !['muscles', 'arteries', 'veins', 'nerves'].includes(part.layer)) continue;
+      const part = m.userData.part; if (!part || done.has(m) || !['muscles', 'arteries', 'veins', 'nerves'].includes(part.layer)) continue;
       const pa = m.geometry.attributes.position, n = pa.count; let other = 0, tot = 0; const v = V();
       for (let i = 0; i < n; i += 25) { v.set(pa.getX(i), pa.getY(i), pa.getZ(i)); const ds = cand.map((s) => axisDist(v, s)); const best = ds.indexOf(Math.min(...ds)); if (cand[best].key !== key && ds[best] + 0.01 < ds[0]) other++; tot++; }
       if (!tot || other / tot < 0.12) continue;

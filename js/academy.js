@@ -9,7 +9,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const LEVELS = [['basics', 'Ultrasound foundations', '🔊'], ['msk', 'MSK ultrasound: identify', '🦴'], ['joints', 'MSK by joint: images & videos', '🎞️'], ['inj', 'Ultrasound-guided injections', '💉'], ['dexa', 'DEXA: bone density', '🩻'],
-  ['scans', 'Other scans', '🧲'], ['micro', 'Microscopy: microbes, viruses, stains', '🔬']];
+  ['scans', 'Other scans', '🧲'], ['micro', 'Microscopy: microbes, viruses, stains', '🔬'], ['courses', 'Courses & certificates (free / low-cost)', '🎓']];
 const PARTS = [['intro', 'What it is'], ['anatomy', 'Anatomy'], ['indications', 'When it is used'], ['contra', 'When not to'], ['technique', 'Technique (ultrasound first)'], ['complications', 'Complications'], ['significance', 'Clinical significance']];
 const SITES = [['spine', 'Lumbar spine (L1–L4)', ['first lumbar vertebra', 'second lumbar vertebra', 'third lumbar vertebra', 'fourth lumbar vertebra']], ['hip', 'Hip / femoral neck', ['left femur', 'right femur']], ['forearm', 'Forearm (one-third radius)', ['left radius', 'right radius']]];
 const MICRO_IMG = { gram: 'gram', acid: 'acid', endo: 'endo', caps: 'caps', fungi: 'fungi', para: 'para', virus: 'virus', em: 'virus', bright: 'blood' };
@@ -59,7 +59,7 @@ function render(host) {
   <section class="card" id="ac-main"></section>
   <p class="fine">${esc(D.method)} Built ${esc(D.built)}. Education only: injections and blocks are performed by trained, authorised clinicians under their protocols; drug choices and doses are not shown. See also the <a href="#imaging">Imaging</a> tab (X-ray, CT, MRI, fMRI galleries, MRI studio and the Microscopy lab).</p>`;
   host.querySelectorAll('[data-lv]').forEach((b) => (b.onclick = () => { lv = b.dataset.lv; sel = null; hash(); render(host); }));
-  ({ basics, msk, joints, inj, dexa, scans, micro })[lv]();
+  ({ basics, msk, joints, inj, dexa, scans, micro, courses })[lv]();
   bindFigs(host);
 }
 function hash() { const h = `#academy/${lv}${sel ? `/${sel}` : ''}`; if (location.hash !== h) history.replaceState(null, '', h); }
@@ -72,6 +72,30 @@ function basics() {
     <h3>What MSK ultrasound looks like</h3>${gallery('us_msk', 6) || '<p class="fine">Images loading or not available.</p>'}
     <p class="fine">Next: <button class="ghost-btn tiny" data-lv2="msk">MSK ultrasound: identify →</button></p>`;
   bindMarks(el); el.querySelector('[data-lv2]').onclick = () => { lv = 'msk'; hash(); render($('#academy-body')); };
+}
+// Courses & certificates: data/anatomy_lab/academy/courses.json (tools/courses_build.py). Every title, description and
+// free / certificate / fee / self-paced sentence is the provider's own wording, read from its page on the check date.
+let COURSES = null, cFilter = '', cTag = '';
+async function courses() {
+  const el = $('#ac-main');
+  if (!COURSES) { el.innerHTML = '<p class="muted">Loading courses…</p>'; COURSES = await fetch('/training-4D/rt/academy/courses.json').then((r) => r.json()).catch(() => ({ courses: [] })); }
+  const C = COURSES.courses || [], cats = [...new Set(C.map((c) => c.cat))];
+  const shown = C.filter((c) => (!cFilter || c.cat === cFilter) && (!cTag || c.tags.includes(cTag)));
+  const tagChip = (t) => `<span class="ac-ctag ${t.replace(/\W/g, '')}">${esc(t)}</span>`;
+  el.innerHTML = `<div class="card-h"><h2>🎓 Courses &amp; certificates</h2><small>${C.length} providers and courses · checked ${esc(COURSES.built || '')}</small></div>
+    <p>Healthcare, sports-medicine and athlete-health learning you can do at your own pace: mostly <b>free</b>, the rest with a certificate fee that the page showed as roughly ₹10,000 or less (for example Coursera certificates; auditing is free). Only official providers are listed: universities, WHO, CDC, NHS, governments, sport federations and the main course platforms. No pirated or "free download" sites.</p>
+    <p class="fine">Each card shows the provider's own page title and description and up to four of the page's own sentences about cost, certificates or pace, read on the check date. Prices, certificate rules and access change, so always confirm on the provider's page. Cards marked "not auto-checked" are official sites that block automated checks; open the link to confirm. Nothing here is endorsed or affiliated.</p>
+    <div class="ac-cfilters"><button class="ghost-btn tiny ${!cFilter ? 'on' : ''}" data-cf="">All</button>${cats.map((c) => `<button class="ghost-btn tiny ${cFilter === c ? 'on' : ''}" data-cf="${esc(c)}">${esc(c)}</button>`).join('')}
+      <span class="ac-csep"></span>${['', 'free', 'certificate', 'self-paced'].map((t) => `<button class="ghost-btn tiny ${cTag === t ? 'on' : ''}" data-ct="${t}">${t ? 'mentions ' + t : 'any'}</button>`).join('')}</div>
+    <div class="ac-courses">${shown.map((c) => `<article class="ac-course ${c.status !== 'checked' && c.status !== 'checked in a browser' ? 'unchk' : ''}">
+      <header><b>${esc(c.label)}</b><small>${esc(c.provider)} · ${esc(c.kind)}</small></header>
+      ${c.title && c.title !== c.label ? `<p class="fine">Page title: “${esc(c.title)}”</p>` : ''}
+      ${c.desc ? `<blockquote class="ac-q">${esc(c.desc)}<br><span class="cite">the provider's page description</span></blockquote>` : ''}
+      ${c.evidence.length ? `<ul class="ac-cev">${c.evidence.map((e) => `<li>“${esc(e)}”</li>`).join('')}</ul>` : ''}
+      <div class="ac-ctags">${c.tags.map(tagChip).join('')}${c.prices.length ? `<span class="ac-ctag price">price on page: ${c.prices.map(esc).join(', ')}</span>` : ''}</div>
+      <p class="fine">${esc(c.status === 'checked' ? 'Checked' : c.status === 'checked in a browser' ? 'Checked in a browser' : c.status)} · ${esc(c.checked)} · <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">open ${esc(new URL(c.url).hostname)} ↗</a></p></article>`).join('') || '<p class="muted">No course matches these filters.</p>'}</div>`;
+  el.querySelectorAll('[data-cf]').forEach((b) => (b.onclick = () => { cFilter = b.dataset.cf; courses(); }));
+  el.querySelectorAll('[data-ct]').forEach((b) => (b.onclick = () => { cTag = b.dataset.ct; courses(); }));
 }
 function list(items, key) {
   return `<div class="ac-list">${items.map((x) => `<button class="ac-it ${x.id === sel ? 'on' : ''} ${done(`${key}:${x.id}`)}" data-sel="${x.id}">${prog[`${key}:${x.id}`] ? '✓ ' : ''}${esc(x.title)}${x.us === false ? ' <small>(landmark / fluoroscopy)</small>' : ''}</button>`).join('')}</div>`;

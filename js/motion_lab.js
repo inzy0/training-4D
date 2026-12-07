@@ -86,6 +86,8 @@ export function labDrive(p, t, lift = 0) {
   stepBiomech(t);
 }
 export { commanded, applyLook as labApplyLook };
+// js/lab_rom.js: landmarks of the twin for a commanded pose (the ROM tracker's twin test)
+export function labLandmarksFor(p) { return landmarksFrom(commanded(p)).W; }
 
 let labStarted = null;
 export function startMotionLab() { return (labStarted ||= startMotionLabInner()); }
@@ -124,6 +126,7 @@ async function startMotionLabInner() {
   import('./equipment.js').then((m) => m.initEquipment()).catch((e) => console.error('equipment', e));
   import('./lab_capture.js').then((m) => m.initCapture()).catch((e) => console.error('camera studio', e));
   import('./bio_studio.js').then((m) => m.initBioStudio()).catch((e) => console.error('biomechanics studio', e));
+  import('./lab_rom.js').then((m) => m.initLabRom()).catch((e) => console.error('ROM tracker', e));
   status.textContent = `${L.rig.segs.size} rigid segments · ${Object.keys(L.rig.J).length} joint centres · ${Object.keys(L.rig.LM).length} bony landmarks. Start the camera, or press Demo.`;
   subscribeFrames(onFrame);
   renderer.setAnimationLoop(tick);
@@ -213,8 +216,12 @@ function ground(M) {
   return M;
 }
 
+// js/movement_studio.js: soft-tissue blending after every pose, whatever drives the twin (camera, demo, studios)
+let POSE_HOOK = null;
+export function onLabPose(fn) { POSE_HOOK = fn; }
 function applyMatrices() {
   L.groups.forEach((g, key) => { const m = L.M.get(key); if (m) { g.matrix.copy(m); g.matrixWorldNeedsUpdate = true; } });
+  if (POSE_HOOK) { try { POSE_HOOK(L.M); } catch (e) { console.error('pose hook', e); POSE_HOOK = null; } }
 }
 
 // ------------------------------------------------------------------ live frames (from the camera loop)
