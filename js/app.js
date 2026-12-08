@@ -52,6 +52,7 @@ function setMode(mode) {
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 initMirrorUI();
 import('./site_search.js').then((m) => m.initSearch()).catch((e) => console.error(e));
+import('./ask.js').then((m) => m.initAsk()).catch((e) => console.error(e));
 import('./mini_player.js').then((m) => m.initPlayer()).catch((e) => console.error(e));
 import('./annotate.js').then((m) => m.initAnnotate()).catch((e) => console.error(e));
 import('./gesture.js').then((m) => m.initGestures()).catch((e) => console.error('gesture', e));

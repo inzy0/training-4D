@@ -24,6 +24,8 @@ export function startAbout() {
       <li>The camera runs on your own device (MediaPipe in the browser). No frames leave it.</li>
       <li>Notes, labels, recordings, your profile, athletes and builder work stay in this browser${pub ? '' : ' or on this computer'}; accounts are on-device only, and you can export or import a backup.</li>
       ${pub ? '<li>This public copy runs Training 4D in your browser on a privacy-cleaned copy of the workbook. Nothing you enter is sent anywhere.</li>' : ''}
+      ${pub && window.__GOOGLE_CLIENT_ID ? '<li>Sign in with Google (optional) uses Google Identity Services: Google confirms who you are and the page keeps your name, email and picture in this browser only, to keep your data apart. This site has no server and receives nothing; Google’s own privacy policy covers the sign-in itself. Sign-in does not sync between devices: use Export / Import.</li>' : ''}
+      <li>The Ask window (Ctrl+I) answers from passages stored with the site. Live web results are fetched by your browser from Europe PMC and Wikipedia, and the external-AI buttons open those services in a new tab under their own terms; this site stores none of it beyond your recent questions in this browser.</li>
     </ul></section>
   <section class="card"><div class="card-h"><h2>Credits and licences</h2></div>${CREDITS}</section>
   <p class="fine">Free and non-commercial.</p>`;

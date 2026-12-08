@@ -120,6 +120,7 @@ async function requests() {
 }
 
 const wait = async (fn, n = 60) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 250)); } return null; };
+export const goTo = (g) => go({ go: g });
 async function go(h) {
   dlg?.close();
   const [type, ...rest] = h.go.split(':'); const arg = rest.join(':');
