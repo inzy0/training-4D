@@ -120,7 +120,7 @@ const mark = (s, terms) => esc(s).replace(/[A-Za-z0-9]+/g, (w) => (terms.include
 async function siteAnswer(q, scope) {
   const R = await rank(q, scope);
   if (!R.list?.length) return { items: [], R };
-  const cand = await Promise.all(R.list.slice(0, 16).map(([id, s]) => load(id).then((p) => ({ ...p, score: s }))));
+  const cand = await Promise.all(R.list.slice(0, 10).map(([id, s]) => load(id).then((p) => ({ ...p, score: s }))));
   const it = R.terms.reduce((a, t) => a + (R.idf[t] || 0), 0) || 1;
   for (const c of cand) { c.best = bestSents(c.text, R.terms, R.idf); const cov = Math.max(0, c.best.top) / it; c.final = c.score * (0.55 + 0.45 * cov) + c.best.top * 0.6; }
   cand.sort((a, b) => b.final - a.final);

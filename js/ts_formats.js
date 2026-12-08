@@ -176,7 +176,7 @@ function builder(main) {
     <section class="card"><h3>Week of this phase</h3><div id="pb-week"></div><div id="pb-day"></div></section>
     <section class="card"><div class="hp-two"><div><h3>Sets per pattern (this phase's week)</h3><div id="pb-pat"></div></div><div><h3>Week shape</h3><div id="pb-mix"></div></div></div></section>
     <section class="card"><h3>Evidence for this phase's formats</h3><p class="fine muted">Quoted from open-access articles; add or remove formats in the phase above or in <a href="${href('hp-formats')}">Program formats</a>.</p><div id="pb-ev"></div></section>
-    <dialog class="hp-modal" id="pb-tdlg"><h3>Start a new program</h3><div id="pb-tlist"></div><p><button class="ghost-btn" id="pb-tx">Cancel</button></p></dialog>`;
+    <dialog class="pb-dlg" id="pb-tdlg"><h3>Start a new program</h3><div id="pb-tlist"></div><p><button class="ghost-btn" id="pb-tx">Cancel</button></p></dialog>`;
   const all = () => { top(); phases(); week(); charts(); evidence(); };
   function top() {
     $('#pb-sel').innerHTML = P.list.map((x) => `<option value="${esc(x.id)}" ${x === p ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
@@ -221,8 +221,8 @@ function builder(main) {
       <label>Fat g/kg <input class="tr-in" type="number" step="0.05" data-m="fat:0" value="${ph.fat[0]}" style="width:56px">–<input class="tr-in" type="number" step="0.05" data-m="fat:1" value="${ph.fat[1]}" style="width:56px"></label>
       <label>Mini-cut every <input class="tr-in" type="number" min="0" data-mc="every" value="${ph.minicut?.every || ''}" style="width:50px"> wk</label>
       <label>Food rule <input class="tr-in" data-f="food" value="${esc(ph.food)}" style="width:200px"></label></div>
-      <div class="hp-pk"><div class="hp-pki"><b>${Math.round(k0)}${kN !== k0 ? ` → ${Math.round(kN)}` : ''}</b><small>kcal / day</small></div><div class="hp-pki"><b>${pr[0]}${pr[1] !== pr[0] ? `–${pr[1]}` : ''} g</b><small>protein</small></div>
-        <div class="hp-pki"><b>${ft[0]}${ft[1] !== ft[0] ? `–${ft[1]}` : ''} g</b><small>fat</small></div><div class="hp-pki"><b>${c0[0]}${c0[1] !== c0[0] ? `–${c0[1]}` : ''} g</b><small>carbs (the rest, week 1)</small></div></div>
+      <div class="pb-kpis"><div class="pb-kpi"><b>${Math.round(k0)}${kN !== k0 ? ` → ${Math.round(kN)}` : ''}</b><small>kcal / day</small></div><div class="pb-kpi"><b>${pr[0]}${pr[1] !== pr[0] ? `–${pr[1]}` : ''} g</b><small>protein</small></div>
+        <div class="pb-kpi"><b>${ft[0]}${ft[1] !== ft[0] ? `–${ft[1]}` : ''} g</b><small>fat</small></div><div class="pb-kpi"><b>${c0[0]}${c0[1] !== c0[0] ? `–${c0[1]}` : ''} g</b><small>carbs (the rest, week 1)</small></div></div>
       <p class="fine muted">Arithmetic from your numbers: protein and fat = g/kg × ${bw} kg; carbs = (calories − protein × 4 − fat × 9) ÷ 4. Your settings, not a recommendation; see the quoted evidence below and the Nutrition tab.</p>
       <div class="hp-two"><label class="hp-ta">Reasoning: why this phase looks like this<textarea class="tr-in" data-f="why" rows="4">${esc(ph.why)}</textarea></label>
         <label class="hp-ta">Mindset and coaching focus<textarea class="tr-in" data-f="mind" rows="4" placeholder="e.g. the goal you set, cues, how you will keep going on hard weeks">${esc(ph.mind)}</textarea></label></div>
